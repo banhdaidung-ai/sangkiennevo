@@ -43,6 +43,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <TopHeader onOpenMobile={() => setMobileOpen(true)} />
           <main className="flex-1">{children}</main>
+          <footer className="border-t border-slate-200/80 bg-white px-4 py-4 text-center text-xs text-slate-500 sm:px-6">
+            © 2026 NEVO — Sáng kiến hiệu suất cao · Website được phát triển bởi{" "}
+            <span className="font-bold text-nevo-600">BÀNH ĐẠI DŨNG</span>
+          </footer>
         </div>
       </div>
     </PortalDataProvider>

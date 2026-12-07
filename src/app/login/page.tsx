@@ -158,7 +158,10 @@ export default function LoginPage() {
 
         {/* Footer */}
         <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-6 text-xs text-white/65">
-          <span>© 2026 NEVO Innovation Hub</span>
+          <span>
+            © 2026 NEVO Innovation Hub · Website được phát triển bởi{" "}
+            <strong className="font-bold text-white">BÀNH ĐẠI DŨNG</strong>
+          </span>
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
             Firebase Auth & Cloud Firestore
@@ -380,6 +383,11 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          <p className="mt-8 text-center text-xs text-slate-400 lg:hidden">
+            Website được phát triển bởi{" "}
+            <span className="font-bold text-nevo-600">BÀNH ĐẠI DŨNG</span>
+          </p>
         </div>
       </div>
     </div>
