@@ -1,0 +1,50 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { PortalDataProvider } from "@/contexts/PortalDataContext";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { TopHeader } from "@/components/layout/TopHeader";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { firebaseUser, loading } = useAuth();
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!loading && !firebaseUser) {
+      router.replace("/login");
+    }
+  }, [loading, firebaseUser, router]);
+
+  if (loading || !firebaseUser) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-nevo-600 font-display text-xl font-black text-white shadow-nevo-glow">
+          N
+        </div>
+        <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-600">
+          <Loader2 className="h-4 w-4 animate-spin text-nevo-600" />
+          Đang kết nối cổng NEVO...
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <PortalDataProvider>
+      <div className="flex min-h-screen bg-[#F8FAFC]">
+        <Sidebar
+          mobileOpen={mobileOpen}
+          onCloseMobile={() => setMobileOpen(false)}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopHeader onOpenMobile={() => setMobileOpen(true)} />
+          <main className="flex-1">{children}</main>
+        </div>
+      </div>
+    </PortalDataProvider>
+  );
+}

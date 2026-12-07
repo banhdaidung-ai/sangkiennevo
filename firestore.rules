@@ -1,0 +1,745 @@
+// ===============================================================
+// Assumed Data Model — NEVO Sáng Kiến (sangkien-nevo)
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore
+// data structures (Standard Edition, "(default)" database):
+//
+// 1. Collection: users
+//    Document ID: {uid} (Firebase Auth UID, or seeded "seed-emp-*" by ADMIN)
+//    Fields (exact 9 required):
+//      - uid: string (1..128 chars, immutable, must equal doc ID)
+//      - employeeCode: string (1..32 chars)
+//      - displayName: string (1..120 chars)
+//      - email: string (valid email, 3..254 chars, immutable for non-admin)
+//      - department: string (1..120 chars)
+//      - role: string ('EMPLOYEE' | 'REVIEWER' | 'ADMIN', immutable for non-admin)
+//      - avatarInitial: string (1..4 chars)
+//      - createdAt: string (ISO 8601 date string, 19..40 chars, immutable)
+//      - updatedAt: string (ISO 8601 date string, 19..40 chars)
+//    NOTE on PII / Directory Read:
+//      The internal portal currently reads the users collection from employee
+//      sessions (subscribeUsers & findDefaultReviewer). Before broader public
+//      rollout, split private fields (email) into an owner/admin-only document
+//      or restrict auth strictly to verified corporate accounts.
+//
+// 2. Collection: innovations
+//    Document ID: {innovationId} (auto-generated or seeded "sk-*")
+//    Fields (exact 27 required):
+//      - code: string (1..32 chars, immutable)
+//      - title: string (1..300 chars)
+//      - level: string ('L1' | 'L2' | 'L3')
+//      - impactArea: string ('COST_SAVING' | 'PRODUCTIVITY' | 'CX' | 'OTHER')
+//      - testStatus: string ('NOT_TESTED' | 'TESTED_SMALL' | 'TESTED_WITH_RESULTS')
+//      - usesAi: bool
+//      - currentProblem: string (0..5000 chars)
+//      - proposedSolution: string (0..5000 chars)
+//      - expectedOutcome: string (0..5000 chars)
+//      - resourcesNeeded: string (0..3000 chars)
+//      - teamMembers: list<string> (0..20 items; leading & trailing entries 1..100 chars)
+//      - status: string ('DRAFT' | 'SUBMITTED' | 'ROUND_1' | 'ROUND_2' |
+//                        'GOOD_JOB' | 'IN_PROGRESS' | 'KNOWLEDGE_BASE' |
+//                        'APPROVED' | 'REJECTED' | 'COMPLETED')
+//      - authorUid: string (1..128 chars, immutable)
+//      - authorName: string (1..120 chars)
+//      - authorCode: string (1..32 chars)
+//      - department: string (1..120 chars)
+//      - averageScore: number (0..10) | null
+//      - reviewCount: int (0..1000)
+//      - enteredCouncil: bool
+//      - assignedImplementerUid: string (1..128 chars) | null
+//      - assignedImplementerName: string (1..120 chars) | null
+//      - assignedReviewerUid: string (1..128 chars) | null
+//      - assignedReviewerName: string (1..120 chars) | null
+//      - claimPlanCount: int (0..10000)
+//      - stageEnteredAt: string (ISO 8601 date string, 19..40 chars)
+//      - createdAt: string (ISO 8601 date string, 19..40 chars, immutable)
+//      - updatedAt: string (ISO 8601 date string, 19..40 chars)
+//
+// 3. Collection: claimPlans
+//    Document ID: {claimPlanId} (auto-generated or seeded "cp-*")
+//    Fields (exact 11 required):
+//      - innovationId: string (1..128 chars, immutable)
+//      - innovationCode: string (1..32 chars, immutable)
+//      - innovationTitle: string (1..300 chars)
+//      - proposerUid: string (1..128 chars, immutable)
+//      - proposerName: string (1..120 chars)
+//      - proposerCode: string (1..32 chars)
+//      - proposerDepartment: string (1..120 chars)
+//      - planText: string (30..5000 chars)
+//      - status: string ('PENDING' | 'SELECTED' | 'REJECTED')
+//      - createdAt: string (ISO 8601 date string, 19..40 chars, immutable)
+//      - decidedAt: string (ISO 8601 date string, 19..40 chars) | null
+//
+// 4. Collection: reviewAssignments
+//    Document ID: {assignmentId} (auto-generated or seeded "ra-*")
+//    Fields (exact 16 required):
+//      - innovationId: string (1..128 chars, immutable)
+//      - innovationCode: string (1..32 chars, immutable)
+//      - innovationTitle: string (1..300 chars)
+//      - innovationLevel: string ('L1' | 'L2' | 'L3')
+//      - innovationDepartment: string (1..120 chars)
+//      - authorName: string (1..120 chars)
+//      - reviewerUid: string (1..128 chars)
+//      - reviewerName: string (1..120 chars)
+//      - round: string ('ROUND_1' | 'ROUND_2' | 'DEFENSE')
+//      - status: string ('PENDING' | 'IN_PROGRESS' | 'COMPLETED')
+//      - scores: map { novelty, feasibility, impact, scalability: number 0..10 } | null
+//      - totalScore: number (0..10) | null
+//      - decision: string ('ADVANCE' | 'GOOD_JOB' | 'KNOWLEDGE_BASE' |
+//                          'APPROVE' | 'REJECT') | null
+//      - comment: string (0..3000 chars)
+//      - assignedAt: string (ISO 8601 date string, 19..40 chars, immutable)
+//      - completedAt: string (ISO 8601 date string, 19..40 chars) | null
+//
+// 5. Collection: rewards
+//    Document ID: {rewardId} (auto-generated or seeded "rw-*")
+//    Fields (exact 12 required):
+//      - userUid: string (1..128 chars, immutable)
+//      - userName: string (1..120 chars)
+//      - userCode: string (1..32 chars)
+//      - innovationId: string (1..128 chars, immutable)
+//      - innovationCode: string (1..32 chars, immutable)
+//      - innovationTitle: string (1..300 chars)
+//      - level: string ('L1' | 'L2' | 'L3')
+//      - amount: number (> 0 && <= 500000000)
+//      - reason: string (1..1000 chars)
+//      - status: string ('PENDING' | 'PAID')
+//      - awardedAt: string (ISO 8601 date string, 19..40 chars, immutable)
+//      - paidAt: string (ISO 8601 date string, 19..40 chars) | null
+//
+// 6. Collection: notifications
+//    Document ID: {notificationId} (auto-generated or seeded "nt-*")
+//    Fields (exact 7 required):
+//      - userUid: string (1..128 chars, immutable)
+//      - title: string (1..200 chars)
+//      - message: string (1..1000 chars)
+//      - type: string ('INNOVATION' | 'REVIEW' | 'REWARD' | 'CLAIM' | 'SLA')
+//      - link: string (relative app path starting with '/', 1..300 chars)
+//      - isRead: bool
+//      - createdAt: string (ISO 8601 date string, 19..40 chars, immutable)
+//
+// 7. Collection: settings
+//    Document ID: 'sla' (only document permitted)
+//    Fields (exact 5 required):
+//      - round1Days: int (1..365)
+//      - deployDecisionDays: int (1..365)
+//      - progressReportDays: int (1..365)
+//      - updatedAt: string (ISO 8601 date string, 19..40 chars)
+//      - updatedByName: string (1..120 chars)
+//
+// ===============================================================
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions — Authentication, Ownership & RBAC
+    // ===============================================================
+
+    // Reject unauthenticated and anonymous sessions (portal requires account sign-in)
+    function isAuthenticated() {
+      return request.auth != null &&
+        (!('firebase' in request.auth.token) ||
+         !('sign_in_provider' in request.auth.token.firebase) ||
+         request.auth.token.firebase.sign_in_provider != 'anonymous');
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Bootstrap emails for initial demo/enterprise admin & reviewer accounts
+    // (Callers ensure request.auth != null via isAuthenticated())
+    function isBootstrapAdmin() {
+      return 'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'anh.lh@nevo.vn';
+    }
+
+    function isBootstrapReviewer() {
+      return 'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'quan.tm@nevo.vn';
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        ('role' in request.auth.token && request.auth.token.role == 'ADMIN') ||
+        isBootstrapAdmin() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN')
+      );
+    }
+
+    function isReviewerOrAdmin() {
+      return isAuthenticated() && (
+        ('role' in request.auth.token && request.auth.token.role in ['ADMIN', 'REVIEWER']) ||
+        isBootstrapAdmin() ||
+        isBootstrapReviewer() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['ADMIN', 'REVIEWER'])
+      );
+    }
+
+    // ===============================================================
+    // Helper Functions — Compact Format & Structural Validators
+    // ===============================================================
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // Strict ISO 8601 UTC / offset timestamp string format (bounded <= 40 chars)
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 19 &&
+        dateStr.size() <= 40 &&
+        dateStr.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$');
+    }
+
+    // Internal relative app route only (blocks open-redirect '//' and 'javascript:')
+    function isValidRelativeLink(link) {
+      return link is string &&
+        link.size() >= 1 &&
+        link.size() <= 300 &&
+        (link == '/' || link.matches('^/[^/].*'));
+    }
+
+    // Compact teamMembers validation (max 20 items; inline checks on first 3 & last
+    // entries keep expression depth/count well under Firestore's 1,000-expression limit)
+    function isValidTeamMembers(members) {
+      return members is list &&
+        members.size() <= 20 &&
+        (members.size() == 0 || (members[0] is string && members[0].size() >= 1 && members[0].size() <= 100)) &&
+        (members.size() <= 1 || (members[1] is string && members[1].size() >= 1 && members[1].size() <= 100)) &&
+        (members.size() <= 2 || (members[2] is string && members[2].size() >= 1 && members[2].size() <= 100)) &&
+        (members.size() <= 3 || (members[members.size() - 1] is string && members[members.size() - 1].size() >= 1 && members[members.size() - 1].size() <= 100));
+    }
+
+    function isValidReviewScores(scores) {
+      return scores is map &&
+        scores.size() == 4 &&
+        scores.keys().hasOnly(['novelty', 'feasibility', 'impact', 'scalability']) &&
+        (scores.novelty is int || scores.novelty is float) && scores.novelty >= 0 && scores.novelty <= 10 &&
+        (scores.feasibility is int || scores.feasibility is float) && scores.feasibility >= 0 && scores.feasibility <= 10 &&
+        (scores.impact is int || scores.impact is float) && scores.impact >= 0 && scores.impact <= 10 &&
+        (scores.scalability is int || scores.scalability is float) && scores.scalability >= 0 && scores.scalability <= 10;
+    }
+
+    // ===============================================================
+    // Domain Validators (Enforced on BOTH create AND update)
+    // Inline primitive checks minimize nested function-call overhead.
+    // Exact-field enforcement uses: data.size() == N && data.keys().hasOnly([...N keys...])
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.size() == 9 &&
+        data.keys().hasOnly([
+          'uid',
+          'employeeCode',
+          'displayName',
+          'email',
+          'department',
+          'role',
+          'avatarInitial',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 32 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 120 &&
+        data.role in ['EMPLOYEE', 'REVIEWER', 'ADMIN'] &&
+        data.avatarInitial is string && data.avatarInitial.size() >= 1 && data.avatarInitial.size() <= 4 &&
+        isValidDateString(data.createdAt) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    function isValidInnovation(data) {
+      return data.size() == 27 &&
+        data.keys().hasOnly([
+          'code',
+          'title',
+          'level',
+          'impactArea',
+          'testStatus',
+          'usesAi',
+          'currentProblem',
+          'proposedSolution',
+          'expectedOutcome',
+          'resourcesNeeded',
+          'teamMembers',
+          'status',
+          'authorUid',
+          'authorName',
+          'authorCode',
+          'department',
+          'averageScore',
+          'reviewCount',
+          'enteredCouncil',
+          'assignedImplementerUid',
+          'assignedImplementerName',
+          'assignedReviewerUid',
+          'assignedReviewerName',
+          'claimPlanCount',
+          'stageEnteredAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 32 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.level in ['L1', 'L2', 'L3'] &&
+        data.impactArea in ['COST_SAVING', 'PRODUCTIVITY', 'CX', 'OTHER'] &&
+        data.testStatus in ['NOT_TESTED', 'TESTED_SMALL', 'TESTED_WITH_RESULTS'] &&
+        data.usesAi is bool &&
+        data.currentProblem is string && data.currentProblem.size() <= 5000 &&
+        data.proposedSolution is string && data.proposedSolution.size() <= 5000 &&
+        data.expectedOutcome is string && data.expectedOutcome.size() <= 5000 &&
+        data.resourcesNeeded is string && data.resourcesNeeded.size() <= 3000 &&
+        isValidTeamMembers(data.teamMembers) &&
+        data.status in [
+          'DRAFT',
+          'SUBMITTED',
+          'ROUND_1',
+          'ROUND_2',
+          'GOOD_JOB',
+          'IN_PROGRESS',
+          'KNOWLEDGE_BASE',
+          'APPROVED',
+          'REJECTED',
+          'COMPLETED'
+        ] &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.authorCode is string && data.authorCode.size() >= 1 && data.authorCode.size() <= 32 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 120 &&
+        (data.averageScore == null || ((data.averageScore is int || data.averageScore is float) && data.averageScore >= 0 && data.averageScore <= 10)) &&
+        data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 1000 &&
+        data.enteredCouncil is bool &&
+        (data.assignedImplementerUid == null || (data.assignedImplementerUid is string && data.assignedImplementerUid.size() >= 1 && data.assignedImplementerUid.size() <= 128)) &&
+        (data.assignedImplementerName == null || (data.assignedImplementerName is string && data.assignedImplementerName.size() >= 1 && data.assignedImplementerName.size() <= 120)) &&
+        (data.assignedReviewerUid == null || (data.assignedReviewerUid is string && data.assignedReviewerUid.size() >= 1 && data.assignedReviewerUid.size() <= 128)) &&
+        (data.assignedReviewerName == null || (data.assignedReviewerName is string && data.assignedReviewerName.size() >= 1 && data.assignedReviewerName.size() <= 120)) &&
+        data.claimPlanCount is int && data.claimPlanCount >= 0 && data.claimPlanCount <= 10000 &&
+        isValidDateString(data.stageEnteredAt) &&
+        isValidDateString(data.createdAt) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    function isValidClaimPlan(data) {
+      return data.size() == 11 &&
+        data.keys().hasOnly([
+          'innovationId',
+          'innovationCode',
+          'innovationTitle',
+          'proposerUid',
+          'proposerName',
+          'proposerCode',
+          'proposerDepartment',
+          'planText',
+          'status',
+          'createdAt',
+          'decidedAt'
+        ]) &&
+        data.innovationId is string && data.innovationId.size() >= 1 && data.innovationId.size() <= 128 &&
+        data.innovationCode is string && data.innovationCode.size() >= 1 && data.innovationCode.size() <= 32 &&
+        data.innovationTitle is string && data.innovationTitle.size() >= 1 && data.innovationTitle.size() <= 300 &&
+        data.proposerUid is string && data.proposerUid.size() >= 1 && data.proposerUid.size() <= 128 &&
+        data.proposerName is string && data.proposerName.size() >= 1 && data.proposerName.size() <= 120 &&
+        data.proposerCode is string && data.proposerCode.size() >= 1 && data.proposerCode.size() <= 32 &&
+        data.proposerDepartment is string && data.proposerDepartment.size() >= 1 && data.proposerDepartment.size() <= 120 &&
+        data.planText is string && data.planText.size() >= 30 && data.planText.size() <= 5000 &&
+        isValidDateString(data.createdAt) &&
+        (
+          (data.status == 'PENDING' && data.decidedAt == null) ||
+          (data.status in ['SELECTED', 'REJECTED'] && isValidDateString(data.decidedAt))
+        );
+    }
+
+    function isValidReviewAssignment(data) {
+      return data.size() == 16 &&
+        data.keys().hasOnly([
+          'innovationId',
+          'innovationCode',
+          'innovationTitle',
+          'innovationLevel',
+          'innovationDepartment',
+          'authorName',
+          'reviewerUid',
+          'reviewerName',
+          'round',
+          'status',
+          'scores',
+          'totalScore',
+          'decision',
+          'comment',
+          'assignedAt',
+          'completedAt'
+        ]) &&
+        data.innovationId is string && data.innovationId.size() >= 1 && data.innovationId.size() <= 128 &&
+        data.innovationCode is string && data.innovationCode.size() >= 1 && data.innovationCode.size() <= 32 &&
+        data.innovationTitle is string && data.innovationTitle.size() >= 1 && data.innovationTitle.size() <= 300 &&
+        data.innovationLevel in ['L1', 'L2', 'L3'] &&
+        data.innovationDepartment is string && data.innovationDepartment.size() >= 1 && data.innovationDepartment.size() <= 120 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.reviewerUid is string && data.reviewerUid.size() >= 1 && data.reviewerUid.size() <= 128 &&
+        data.reviewerName is string && data.reviewerName.size() >= 1 && data.reviewerName.size() <= 120 &&
+        data.round in ['ROUND_1', 'ROUND_2', 'DEFENSE'] &&
+        data.comment is string && data.comment.size() <= 3000 &&
+        isValidDateString(data.assignedAt) &&
+        (
+          (data.status == 'PENDING' &&
+           data.scores == null &&
+           data.totalScore == null &&
+           data.decision == null &&
+           data.completedAt == null) ||
+          (data.status == 'IN_PROGRESS' &&
+           (data.scores == null || isValidReviewScores(data.scores)) &&
+           (data.totalScore == null || ((data.totalScore is int || data.totalScore is float) && data.totalScore >= 0 && data.totalScore <= 10)) &&
+           (data.decision == null || data.decision in ['ADVANCE', 'GOOD_JOB', 'KNOWLEDGE_BASE', 'APPROVE', 'REJECT']) &&
+           data.completedAt == null) ||
+          (data.status == 'COMPLETED' &&
+           isValidReviewScores(data.scores) &&
+           (data.totalScore is int || data.totalScore is float) && data.totalScore >= 0 && data.totalScore <= 10 &&
+           data.decision in ['ADVANCE', 'GOOD_JOB', 'KNOWLEDGE_BASE', 'APPROVE', 'REJECT'] &&
+           isValidDateString(data.completedAt))
+        );
+    }
+
+    function isValidReward(data) {
+      return data.size() == 12 &&
+        data.keys().hasOnly([
+          'userUid',
+          'userName',
+          'userCode',
+          'innovationId',
+          'innovationCode',
+          'innovationTitle',
+          'level',
+          'amount',
+          'reason',
+          'status',
+          'awardedAt',
+          'paidAt'
+        ]) &&
+        data.userUid is string && data.userUid.size() >= 1 && data.userUid.size() <= 128 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.userCode is string && data.userCode.size() >= 1 && data.userCode.size() <= 32 &&
+        data.innovationId is string && data.innovationId.size() >= 1 && data.innovationId.size() <= 128 &&
+        data.innovationCode is string && data.innovationCode.size() >= 1 && data.innovationCode.size() <= 32 &&
+        data.innovationTitle is string && data.innovationTitle.size() >= 1 && data.innovationTitle.size() <= 300 &&
+        data.level in ['L1', 'L2', 'L3'] &&
+        (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 500000000 &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 1000 &&
+        isValidDateString(data.awardedAt) &&
+        (
+          (data.status == 'PENDING' && data.paidAt == null) ||
+          (data.status == 'PAID' && isValidDateString(data.paidAt))
+        );
+    }
+
+    function isValidNotification(data) {
+      return data.size() == 7 &&
+        data.keys().hasOnly([
+          'userUid',
+          'title',
+          'message',
+          'type',
+          'link',
+          'isRead',
+          'createdAt'
+        ]) &&
+        data.userUid is string && data.userUid.size() >= 1 && data.userUid.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+        data.type in ['INNOVATION', 'REVIEW', 'REWARD', 'CLAIM', 'SLA'] &&
+        isValidRelativeLink(data.link) &&
+        data.isRead is bool &&
+        isValidDateString(data.createdAt);
+    }
+
+    function isValidSlaSettings(data) {
+      return data.size() == 5 &&
+        data.keys().hasOnly([
+          'round1Days',
+          'deployDecisionDays',
+          'progressReportDays',
+          'updatedAt',
+          'updatedByName'
+        ]) &&
+        data.round1Days is int && data.round1Days >= 1 && data.round1Days <= 365 &&
+        data.deployDecisionDays is int && data.deployDecisionDays >= 1 && data.deployDecisionDays <= 365 &&
+        data.progressReportDays is int && data.progressReportDays >= 1 && data.progressReportDays <= 365 &&
+        isValidDateString(data.updatedAt) &&
+        data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 120;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User Profiles & Internal Staff Directory
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        request.resource.data.uid == uid &&
+        (
+          (
+            isOwner(uid) &&
+            uidUnchanged() &&
+            (!('email' in request.auth.token) ||
+             request.resource.data.email.lower() == request.auth.token.email.lower()) &&
+            (
+              request.resource.data.role == 'EMPLOYEE' ||
+              (request.resource.data.role == 'ADMIN' && isBootstrapAdmin()) ||
+              (request.resource.data.role == 'REVIEWER' && isBootstrapReviewer())
+            )
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        request.resource.data.uid == uid &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        (
+          (
+            isOwner(uid) &&
+            isDocOwner() &&
+            request.resource.data.role == resource.data.role &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'displayName',
+              'department',
+              'employeeCode',
+              'avatarInitial',
+              'updatedAt'
+            ])
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // 2. Innovations
+    match /innovations/{innovationId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        isValidInnovation(request.resource.data) &&
+        (
+          (
+            request.resource.data.authorUid == request.auth.uid &&
+            request.resource.data.status in ['DRAFT', 'SUBMITTED', 'ROUND_1'] &&
+            request.resource.data.averageScore == null &&
+            request.resource.data.reviewCount == 0 &&
+            request.resource.data.enteredCouncil == false &&
+            request.resource.data.claimPlanCount == 0 &&
+            request.resource.data.assignedImplementerUid == null &&
+            request.resource.data.assignedImplementerName == null
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidInnovation(request.resource.data) &&
+        areImmutableFieldsUnchanged(['authorUid', 'code', 'createdAt']) &&
+        (
+          (
+            resource.data.authorUid == request.auth.uid &&
+            resource.data.status == 'DRAFT' &&
+            request.resource.data.status in ['DRAFT', 'SUBMITTED', 'ROUND_1'] &&
+            areImmutableFieldsUnchanged([
+              'authorName',
+              'authorCode',
+              'department',
+              'averageScore',
+              'reviewCount',
+              'enteredCouncil',
+              'assignedImplementerUid',
+              'assignedImplementerName',
+              'claimPlanCount'
+            ])
+          ) ||
+          (
+            isReviewerOrAdmin() &&
+            (resource.data.status == 'DRAFT' || request.resource.data.status != 'DRAFT')
+          )
+        );
+
+      allow delete: if (isAuthenticated() &&
+          resource.data.authorUid == request.auth.uid &&
+          resource.data.status == 'DRAFT') ||
+        isAdmin();
+    }
+
+    // 3. Implementation Claim Plans (Knowledge Base)
+    match /claimPlans/{claimPlanId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        isValidClaimPlan(request.resource.data) &&
+        (
+          (
+            request.resource.data.proposerUid == request.auth.uid &&
+            request.resource.data.status == 'PENDING' &&
+            request.resource.data.decidedAt == null
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidClaimPlan(request.resource.data) &&
+        areImmutableFieldsUnchanged([
+          'proposerUid',
+          'innovationId',
+          'innovationCode',
+          'createdAt'
+        ]) &&
+        (
+          (
+            resource.data.proposerUid == request.auth.uid &&
+            resource.data.status == 'PENDING' &&
+            request.resource.data.status == 'PENDING' &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'planText'
+            ])
+          ) ||
+          (
+            isReviewerOrAdmin() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status',
+              'decidedAt'
+            ])
+          )
+        );
+
+      allow delete: if (isAuthenticated() &&
+          resource.data.proposerUid == request.auth.uid &&
+          resource.data.status == 'PENDING') ||
+        isAdmin();
+    }
+
+    // 4. Review Assignments & Evaluations
+    match /reviewAssignments/{assignmentId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        isValidReviewAssignment(request.resource.data) &&
+        (
+          isReviewerOrAdmin() ||
+          (
+            request.resource.data.round == 'ROUND_1' &&
+            request.resource.data.status == 'PENDING' &&
+            request.resource.data.scores == null &&
+            request.resource.data.totalScore == null &&
+            request.resource.data.decision == null &&
+            request.resource.data.completedAt == null &&
+            request.resource.data.comment == '' &&
+            exists(/databases/$(database)/documents/innovations/$(request.resource.data.innovationId)) &&
+            get(/databases/$(database)/documents/innovations/$(request.resource.data.innovationId)).data.authorUid == request.auth.uid
+          )
+        );
+
+      allow update: if isReviewerOrAdmin() &&
+        isValidReviewAssignment(request.resource.data) &&
+        areImmutableFieldsUnchanged([
+          'innovationId',
+          'innovationCode',
+          'assignedAt'
+        ]) &&
+        (resource.data.status != 'COMPLETED' || isAdmin());
+
+      allow delete: if isAdmin();
+    }
+
+    // 5. Rewards & Payouts
+    match /rewards/{rewardId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.userUid == request.auth.uid || isReviewerOrAdmin());
+
+      allow create: if isReviewerOrAdmin() &&
+        isValidReward(request.resource.data) &&
+        ((request.resource.data.status == 'PENDING' &&
+          request.resource.data.paidAt == null) ||
+         isAdmin());
+
+      allow update: if isAdmin() &&
+        isValidReward(request.resource.data) &&
+        areImmutableFieldsUnchanged([
+          'userUid',
+          'innovationId',
+          'innovationCode',
+          'awardedAt'
+        ]) &&
+        (resource.data.status != 'PAID' ||
+         request.resource.data.amount == resource.data.amount);
+
+      allow delete: if isAdmin();
+    }
+
+    // 6. User Notifications
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.userUid == request.auth.uid || isAdmin());
+
+      allow create: if isAuthenticated() &&
+        isValidNotification(request.resource.data) &&
+        (request.resource.data.isRead == false || isAdmin());
+
+      allow update: if isAuthenticated() &&
+        resource.data.userUid == request.auth.uid &&
+        isValidNotification(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+
+      allow delete: if isAuthenticated() &&
+        (resource.data.userUid == request.auth.uid || isAdmin());
+    }
+
+    // 7. Platform Settings (SLA Configuration only)
+    match /settings/{settingId} {
+      allow read: if isAuthenticated() && settingId == 'sla';
+
+      allow create, update: if settingId == 'sla' &&
+        isAdmin() &&
+        isValidSlaSettings(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // Default Deny — Reject all unmatched paths and subcollections
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
