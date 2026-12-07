@@ -24,7 +24,7 @@ import {
   StatusBadge,
 } from "@/components/ui/Badges";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { formatRelativeDate } from "@/lib/firestoreService";
+import { formatRelativeDate, innovationHref } from "@/lib/firestoreService";
 import { INNOVATION_STATUS_META, type InnovationStatus } from "@/types/innovation";
 
 const PIPELINE_GROUPS: Array<{
@@ -390,7 +390,7 @@ export default function DashboardPage() {
                 {recentInnovations.map((item) => (
                   <Link
                     key={item.id}
-                    href={`/innovations/${item.id}`}
+                    href={innovationHref(item.id)}
                     className="group flex flex-col justify-between gap-3 px-5 py-4 transition-colors hover:bg-nevo-50/40 sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0 flex-1">
@@ -525,7 +525,7 @@ export default function DashboardPage() {
                 {slaAlerts.slice(0, 2).map((alert) => (
                   <Link
                     key={alert.innovation.id}
-                    href={`/innovations/${alert.innovation.id}`}
+                    href={innovationHref(alert.innovation.id)}
                     className="block rounded-xl border border-slate-100 p-3 transition-colors hover:border-nevo-200 hover:bg-nevo-50/30"
                   >
                     <div className="flex items-center justify-between">

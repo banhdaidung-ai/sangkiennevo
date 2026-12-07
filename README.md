@@ -42,6 +42,14 @@ Mở http://localhost:3000.
 
 Lần đầu mở với Firestore trống: đăng nhập Admin → Dashboard → **Nạp dữ liệu mẫu NEVO**.
 
+## Chạy online (Firebase Hosting)
+
+Web đã deploy tại https://sangkien-nevo.web.app (static export). Deploy lại:
+
+```bash
+npm run build && npx -y firebase-tools@latest deploy --only hosting
+```
+
 ## Triển khai Security Rules
 
 ```bash

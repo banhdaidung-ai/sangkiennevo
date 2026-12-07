@@ -622,7 +622,7 @@ export function buildSeedDataset(params: {
       message:
         "Hệ thống đã phân công reviewer Trần Minh Quân thẩm định sáng kiến cấp phòng ban của bạn.",
       type: "INNOVATION",
-      link: "/innovations/sk-260312",
+      link: "/innovations/detail?id=sk-260312",
       isRead: false,
       createdAt: daysAgoIso(4),
     },

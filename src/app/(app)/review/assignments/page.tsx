@@ -8,7 +8,7 @@ import { usePortalData } from "@/contexts/PortalDataContext";
 import { LevelBadge } from "@/components/ui/Badges";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ReviewScoreModal } from "@/components/review/ReviewScoreModal";
-import { formatRelativeDate } from "@/lib/firestoreService";
+import { formatRelativeDate, innovationHref } from "@/lib/firestoreService";
 import {
   REVIEW_ROUND_META,
   type AssignmentStatus,
@@ -163,7 +163,7 @@ export default function ReviewAssignmentsPage() {
                   </div>
 
                   <Link
-                    href={`/innovations/${a.innovationId}`}
+                    href={innovationHref(a.innovationId)}
                     className="font-display text-base font-bold text-slate-900 hover:text-nevo-700"
                   >
                     {a.innovationTitle}
@@ -202,7 +202,7 @@ export default function ReviewAssignmentsPage() {
                     </button>
                   ) : (
                     <Link
-                      href={`/innovations/${a.innovationId}`}
+                      href={innovationHref(a.innovationId)}
                       className="btn-secondary py-2 text-xs"
                     >
                       Xem chi tiết

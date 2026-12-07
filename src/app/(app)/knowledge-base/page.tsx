@@ -14,6 +14,7 @@ import { usePortalData } from "@/contexts/PortalDataContext";
 import { AiBadge, ImpactBadge, LevelBadge } from "@/components/ui/Badges";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ClaimPlanModal } from "@/components/knowledge-base/ClaimPlanModal";
+import { innovationHref } from "@/lib/firestoreService";
 import type { Innovation, InnovationLevel } from "@/types/innovation";
 
 export default function KnowledgeBasePage() {
@@ -167,7 +168,7 @@ export default function KnowledgeBasePage() {
                     </div>
 
                     <Link
-                      href={`/innovations/${item.id}`}
+                      href={innovationHref(item.id)}
                       className="font-display text-base font-black leading-snug text-slate-900 transition-colors hover:text-nevo-700"
                     >
                       {item.title}
@@ -215,7 +216,7 @@ export default function KnowledgeBasePage() {
                       Xin nhận triển khai
                     </button>
                     <Link
-                      href={`/innovations/${item.id}`}
+                      href={innovationHref(item.id)}
                       className="btn-secondary justify-center text-xs"
                     >
                       Xem chi tiết

@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ReviewScoreModal } from "@/components/review/ReviewScoreModal";
 import {
   formatRelativeDate,
+  innovationHref,
   selectClaimPlan,
 } from "@/lib/firestoreService";
 import {
@@ -124,7 +125,7 @@ export default function ReviewQueuePage() {
                           </span>
                         </div>
                         <Link
-                          href={`/innovations/${a.innovationId}`}
+                          href={innovationHref(a.innovationId)}
                           className="font-display text-base font-bold text-slate-900 hover:text-nevo-700"
                         >
                           {a.innovationTitle}
@@ -137,7 +138,7 @@ export default function ReviewQueuePage() {
 
                       <div className="flex flex-shrink-0 items-center gap-2">
                         <Link
-                          href={`/innovations/${a.innovationId}`}
+                          href={innovationHref(a.innovationId)}
                           className="btn-secondary py-2 text-xs"
                         >
                           Chi tiết
@@ -174,7 +175,7 @@ export default function ReviewQueuePage() {
                       <div className="min-w-0 flex-1">
                         <div className="mb-1.5 flex flex-wrap items-center gap-2">
                           <Link
-                            href={`/innovations/${plan.innovationId}`}
+                            href={innovationHref(plan.innovationId)}
                             className="font-mono text-xs font-extrabold text-nevo-600 hover:underline"
                           >
                             {plan.innovationCode}

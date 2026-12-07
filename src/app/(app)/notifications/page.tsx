@@ -16,6 +16,7 @@ import { usePortalData } from "@/contexts/PortalDataContext";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   formatRelativeDate,
+  normalizeAppLink,
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/lib/firestoreService";
@@ -55,7 +56,7 @@ export default function NotificationsPage() {
       await markNotificationRead(item.id);
     }
     if (item.link) {
-      router.push(item.link);
+      router.push(normalizeAppLink(item.link));
     }
   };
 

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { usePortalData } from "@/contexts/PortalDataContext";
 import { LevelBadge, StatusBadge } from "@/components/ui/Badges";
+import { innovationHref } from "@/lib/firestoreService";
 
 export default function AlertsPage() {
   const { slaAlerts, slaSettings, dataLoading } = usePortalData();
@@ -55,7 +56,7 @@ export default function AlertsPage() {
           {slaAlerts.map((alert) => (
             <Link
               key={alert.innovation.id}
-              href={`/innovations/${alert.innovation.id}`}
+              href={innovationHref(alert.innovation.id)}
               className="card-interactive flex flex-col justify-between gap-4 border-l-4 border-l-nevo-600 p-5 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 flex-1">

@@ -302,7 +302,7 @@ export async function createInnovation(
       title: `Đã nộp sáng kiến ${code}`,
       message: `Hệ thống đã tự động phân công ${reviewer.name} thẩm định Vòng 1 cho sáng kiến "${payload.title}".`,
       type: "INNOVATION",
-      link: `/innovations/${docRef.id}`,
+      link: innovationHref(docRef.id),
       isRead: false,
       createdAt: now,
     });
@@ -362,7 +362,7 @@ export async function submitDraftInnovation(
     title: `Đã nộp chính thức ${innovation.code}`,
     message: `Sáng kiến "${innovation.title}" đã được chuyển sang Vòng 1 — Cấp phòng ban.`,
     type: "INNOVATION",
-    link: `/innovations/${innovation.id}`,
+    link: innovationHref(innovation.id),
     isRead: false,
     createdAt: now,
   });
@@ -438,7 +438,7 @@ export async function selectClaimPlan(
     title: `Bạn được chọn triển khai ${plan.innovationCode}!`,
     message: `${decider.displayName} đã chọn kế hoạch triển khai của bạn cho sáng kiến "${plan.innovationTitle}".`,
     type: "CLAIM",
-    link: `/innovations/${plan.innovationId}`,
+    link: innovationHref(plan.innovationId),
     isRead: false,
     createdAt: now,
   });
@@ -559,7 +559,7 @@ export async function submitReviewEvaluation(params: {
     title: `Có kết quả chấm điểm ${innovation.code} (${totalScore}/10)`,
     message: `${reviewer.displayName} đã hoàn tất phiếu chấm cho "${innovation.title}".`,
     type: nextStatus === "APPROVED" ? "REWARD" : "REVIEW",
-    link: `/innovations/${innovation.id}`,
+    link: innovationHref(innovation.id),
     isRead: false,
     createdAt: now,
   });
@@ -841,4 +841,16 @@ export function formatRelativeDate(iso: string): string {
     month: "2-digit",
     year: "numeric",
   }).format(date);
+}
+
+export function innovationHref(id: string): string {
+  return `/innovations/detail?id=${encodeURIComponent(id)}`;
+}
+
+export function normalizeAppLink(link: string): string {
+  const match = /^\/innovations\/([^/?#]+)$/.exec(link);
+  if (match && match[1] !== "new" && match[1] !== "detail") {
+    return innovationHref(match[1]);
+  }
+  return link;
 }

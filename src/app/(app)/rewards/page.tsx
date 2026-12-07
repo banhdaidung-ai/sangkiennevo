@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import {
   formatCurrencyVnd,
   formatRelativeDate,
+  innovationHref,
   markRewardAsPaid,
 } from "@/lib/firestoreService";
 
@@ -111,7 +112,7 @@ export default function RewardsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
                     <Link
-                      href={`/innovations/${rw.innovationId}`}
+                      href={innovationHref(rw.innovationId)}
                       className="font-mono text-xs font-extrabold text-nevo-600 hover:underline"
                     >
                       {rw.innovationCode}
@@ -128,7 +129,7 @@ export default function RewardsPage() {
                     </span>
                   </div>
                   <Link
-                    href={`/innovations/${rw.innovationId}`}
+                    href={innovationHref(rw.innovationId)}
                     className="font-display text-sm font-bold text-slate-900 hover:text-nevo-700"
                   >
                     {rw.innovationTitle}

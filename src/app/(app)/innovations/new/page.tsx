@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { createInnovation } from "@/lib/firestoreService";
+import { createInnovation, innovationHref } from "@/lib/firestoreService";
 import {
   IMPACT_AREA_META,
   LEVEL_META,
@@ -93,7 +93,7 @@ export default function NewInnovationPage() {
         },
         profile
       );
-      router.push(`/innovations/${id}`);
+      router.push(innovationHref(id));
     } catch (err: unknown) {
       setError(
         err instanceof Error

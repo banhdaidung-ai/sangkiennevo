@@ -21,6 +21,7 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   formatRelativeDate,
+  innovationHref,
   submitDraftInnovation,
 } from "@/lib/firestoreService";
 import type { InnovationLevel, InnovationStatus } from "@/types/innovation";
@@ -228,7 +229,7 @@ export default function InnovationsPage() {
           {filtered.map((item) => (
             <Link
               key={item.id}
-              href={`/innovations/${item.id}`}
+              href={innovationHref(item.id)}
               className="card-interactive block p-5"
             >
               <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">

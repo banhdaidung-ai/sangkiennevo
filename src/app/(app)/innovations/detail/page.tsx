@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -57,13 +57,13 @@ function getStepIndex(status: InnovationStatus): number {
   return 1;
 }
 
-export default function InnovationDetailPage() {
-  const params = useParams();
+function InnovationDetailContent() {
+  const searchParams = useSearchParams();
   const router = useRouter();
   const { profile } = useAuth();
   const { assignments, claimPlans } = usePortalData();
 
-  const innovationId = String(params.id || "");
+  const innovationId = searchParams.get("id") ?? "";
   const [innovation, setInnovation] = useState<Innovation | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -523,5 +523,20 @@ export default function InnovationDetailPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function InnovationDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-24 text-sm text-slate-400">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin text-nevo-600" />
+          Đang tải chi tiết sáng kiến...
+        </div>
+      }
+    >
+      <InnovationDetailContent />
+    </Suspense>
   );
 }
