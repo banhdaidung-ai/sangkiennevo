@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,9 +23,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (loading || !firebaseUser) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC]">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-nevo-600 font-display text-xl font-black text-white shadow-nevo-glow">
-          N
-        </div>
+        <Image
+          src="/nevo-logo.png"
+          alt="NEVO"
+          width={240}
+          height={91}
+          priority
+          className="h-11 w-auto object-contain"
+        />
         <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-600">
           <Loader2 className="h-4 w-4 animate-spin text-nevo-600" />
           Đang kết nối cổng NEVO...

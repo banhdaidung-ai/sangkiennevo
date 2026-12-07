@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -97,20 +98,24 @@ export default function LoginPage() {
         <div className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-nevo-400/20 blur-3xl" />
 
         {/* Brand Header */}
-        <div className="relative z-10 flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white font-display text-2xl font-black tracking-tighter text-nevo-600 shadow-lg">
-            N
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="flex items-center justify-center rounded-2xl bg-white px-4 py-2.5 shadow-lg">
+            <Image
+              src="/nevo-logo.png"
+              alt={BRAND.name}
+              width={240}
+              height={91}
+              priority
+              className="h-8 w-auto object-contain"
+            />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="font-display text-2xl font-black tracking-tight text-white">
-                {BRAND.name}
-              </span>
-              <span className="rounded-md bg-white/20 px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-white backdrop-blur-sm">
-                SÁNG KIẾN
-              </span>
-            </div>
-            <p className="text-xs font-medium text-white/75">{BRAND.tagline}</p>
+            <span className="inline-block rounded-md bg-white/20 px-2.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-white backdrop-blur-sm">
+              SÁNG KIẾN
+            </span>
+            <p className="mt-1 text-xs font-medium text-white/80">
+              {BRAND.tagline}
+            </p>
           </div>
         </div>
 
@@ -173,16 +178,16 @@ export default function LoginPage() {
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:col-span-6 xl:col-span-5">
         <div className="mx-auto w-full max-w-md">
           {/* Mobile Brand */}
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-nevo-600 font-display text-lg font-black text-white shadow-nevo-glow">
-              N
-            </div>
-            <div>
-              <p className="font-display text-xl font-black text-slate-900">
-                {BRAND.fullName}
-              </p>
-              <p className="text-xs text-slate-500">{BRAND.tagline}</p>
-            </div>
+          <div className="mb-8 flex flex-col items-start gap-1.5 lg:hidden">
+            <Image
+              src="/nevo-logo.png"
+              alt={BRAND.name}
+              width={240}
+              height={91}
+              priority
+              className="h-9 w-auto object-contain"
+            />
+            <p className="text-xs font-medium text-slate-500">{BRAND.tagline}</p>
           </div>
 
           <div className="mb-6">

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
@@ -147,24 +148,19 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           <Link
             href="/dashboard"
             onClick={onCloseMobile}
-            className="group flex items-center gap-3"
+            className="group flex flex-col items-start gap-1.5"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-nevo-600 to-nevo-700 font-display text-lg font-black tracking-tighter text-white shadow-nevo-glow transition-transform duration-200 group-hover:scale-105">
-              N
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-display text-lg font-black tracking-tight text-slate-900">
-                  {BRAND.name}
-                </span>
-                <span className="rounded-md bg-nevo-600 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-white">
-                  EVO
-                </span>
-              </div>
-              <p className="text-[11px] font-medium text-slate-400">
-                {BRAND.tagline}
-              </p>
-            </div>
+            <Image
+              src="/nevo-logo.png"
+              alt={BRAND.name}
+              width={240}
+              height={91}
+              priority
+              className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+            />
+            <p className="text-[11px] font-semibold tracking-wide text-slate-400">
+              {BRAND.tagline}
+            </p>
           </Link>
 
           <button

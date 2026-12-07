@@ -21,6 +21,11 @@ export const metadata: Metadata = {
   title: "NEVO — Sáng kiến hiệu suất cao",
   description:
     "Cổng quản trị sáng kiến cải tiến, xét duyệt đa vòng, kho lưu trữ triển khai và vinh danh hiệu suất cao của NEVO.",
+  icons: {
+    icon: "/nevo-logo.png",
+    shortcut: "/nevo-logo.png",
+    apple: "/nevo-logo.png",
+  },
 };
 
 export default function RootLayout({
