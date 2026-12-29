@@ -13,17 +13,18 @@ import {
   Library,
   Lightbulb,
   LogOut,
-  RefreshCw,
+  UserCog,
   Settings,
   ShieldCheck,
   TriangleAlert,
   Trophy,
   X,
 } from "lucide-react";
-import { BRAND, DEMO_PROFILES } from "@/config/brand";
+import { BRAND } from "@/config/brand";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePortalData } from "@/contexts/PortalDataContext";
 import { RoleBadge } from "@/components/ui/Badges";
+import { ProfileModal } from "@/components/layout/ProfileModal";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -33,15 +34,14 @@ interface SidebarProps {
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile, logout, signInDemoProfile } = useAuth();
+  const { profile, logout } = useAuth();
   const {
     unreadNotificationsCount,
     pendingReviewCount,
     pendingClaimPlansCount,
     slaAlerts,
   } = usePortalData();
-  const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [switchingKey, setSwitchingKey] = useState<string | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const myNav = [
     {
@@ -128,16 +128,6 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const handleLogout = async () => {
     await logout();
     router.replace("/login");
-  };
-
-  const handleSwitchDemo = async (key: "employee" | "reviewer" | "admin") => {
-    setSwitchingKey(key);
-    try {
-      await signInDemoProfile(key);
-      setSwitcherOpen(false);
-    } finally {
-      setSwitchingKey(null);
-    }
   };
 
   const sidebarContent = (
@@ -268,49 +258,15 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
       {/* Bottom User Card + Quick Role Switcher */}
       <div className="border-t border-slate-100 bg-slate-50/70 p-3.5">
-        {switcherOpen && (
-          <div className="mb-3 rounded-xl border border-slate-200 bg-white p-2 shadow-card-hover">
-            <p className="px-2 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Chuyển nhanh tài khoản demo
-            </p>
-            <div className="space-y-1">
-              {DEMO_PROFILES.map((dp) => {
-                const isCurrent =
-                  profile?.email.toLowerCase() === dp.email.toLowerCase();
-                return (
-                  <button
-                    key={dp.key}
-                    type="button"
-                    disabled={switchingKey !== null}
-                    onClick={() => handleSwitchDemo(dp.key)}
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
-                      isCurrent
-                        ? "bg-nevo-50 font-semibold text-nevo-700"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{dp.displayName}</p>
-                      <p className="truncate text-[10px] text-slate-400">
-                        {dp.roleLabel} · {dp.employeeCode}
-                      </p>
-                    </div>
-                    {switchingKey === dp.key && (
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin text-nevo-600" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-nevo-600 to-nevo-700 font-display text-sm font-extrabold text-white shadow-sm">
             {profile?.avatarInitial || "N"}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold text-slate-900">
+            <p
+              className="truncate text-xs font-bold text-slate-900"
+              title={profile?.email}
+            >
               {profile?.displayName || "Thành viên NEVO"}
             </p>
             <div className="mt-0.5 flex items-center gap-1.5">
@@ -325,19 +281,19 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         <div className="mt-3 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setSwitcherOpen((v) => !v)}
+            onClick={() => setProfileOpen(true)}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-nevo-200 hover:text-nevo-700"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Đổi vai trò
+            <UserCog className="h-3.5 w-3.5" />
+            Hồ sơ
           </button>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-            title="Đăng xuất"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
           >
             <LogOut className="h-3.5 w-3.5" />
+            Đăng xuất
           </button>
         </div>
       </div>
@@ -346,6 +302,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
   return (
     <>
+      {profileOpen && profile && (
+        <ProfileModal profile={profile} onClose={() => setProfileOpen(false)} />
+      )}
+
       {/* Desktop fixed sidebar */}
       <div className="hidden h-screen flex-shrink-0 lg:sticky lg:top-0 lg:block">
         {sidebarContent}

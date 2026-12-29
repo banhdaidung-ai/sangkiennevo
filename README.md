@@ -32,15 +32,14 @@ npm run dev
 
 Mở http://localhost:3000.
 
-## 3 vai trò demo (đăng nhập nhanh ở trang `/login`)
+## Đăng nhập
 
-| Vai trò | Tài khoản | Quyền |
-| --- | --- | --- |
-| Nhân viên | Nguyễn Tiến Dũng (NV0085) | Gửi sáng kiến, xin nhận triển khai, xem thưởng |
-| Quản lý / Reviewer | Trần Minh Quân (NV0018) | Chấm điểm Vòng 1 & Vòng 2, xem cảnh báo SLA |
-| Ban Tổ Chức (Admin) | Lê Hoàng Anh (NV0001) | Chọn người triển khai, chi trả thưởng, cấu hình SLA, nạp dữ liệu mẫu |
+Chỉ đăng nhập bằng **Google, tài khoản đuôi `@yody.vn`** (Firebase Authentication + Firestore Security Rules chặn mọi email khác).
 
-Lần đầu mở với Firestore trống: đăng nhập Admin → Dashboard → **Nạp dữ liệu mẫu NEVO**.
+- Quản trị viên mặc định (Ban Tổ Chức / ADMIN): `dungnt@yody.vn`.
+- Người dùng mới đăng nhập lần đầu sẽ được tạo hồ sơ vai trò Nhân viên, tự cập nhật Mã nhân viên / Phòng ban ở nút **Hồ sơ** trên thanh menu.
+- Admin cấp quyền Reviewer / Ban Tổ Chức tại **Cấu hình SLA & Admin → Danh bạ tài khoản**.
+- Lần đầu mở với Firestore trống: đăng nhập Admin → Dashboard → **Nạp dữ liệu mẫu NEVO**.
 
 ## Chạy online (Firebase Hosting)
 
@@ -53,7 +52,7 @@ npm run build && npx -y firebase-tools@latest deploy --only hosting
 ## Triển khai Security Rules
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:rules
+npx -y firebase-tools@latest deploy --only auth,firestore:rules
 ```
 
 ## Kiểm tra

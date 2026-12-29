@@ -13,8 +13,13 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePortalData } from "@/contexts/PortalDataContext";
-import { RoleBadge } from "@/components/ui/Badges";
-import { formatRelativeDate, saveSlaSettings } from "@/lib/firestoreService";
+import { BOOTSTRAP_ADMIN_EMAILS } from "@/config/brand";
+import {
+  formatRelativeDate,
+  saveSlaSettings,
+  updateUserRole,
+} from "@/lib/firestoreService";
+import type { UserRole } from "@/types/innovation";
 
 export default function AdminSlaPage() {
   const { profile } = useAuth();
@@ -46,6 +51,26 @@ export default function AdminSlaPage() {
   }, [slaSettings]);
 
   const isAdmin = profile?.role === "ADMIN";
+  const [roleUpdatingUid, setRoleUpdatingUid] = useState<string | null>(null);
+
+  const handleRoleChange = async (
+    targetUid: string,
+    targetName: string,
+    role: UserRole
+  ) => {
+    setRoleUpdatingUid(targetUid);
+    setStatusMsg(null);
+    try {
+      await updateUserRole(targetUid, role);
+      setStatusMsg(`Đã cập nhật quyền của ${targetName} thành công!`);
+    } catch (err: unknown) {
+      setStatusMsg(
+        err instanceof Error ? err.message : "Không thể cập nhật quyền."
+      );
+    } finally {
+      setRoleUpdatingUid(null);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,9 +106,9 @@ export default function AdminSlaPage() {
           </h1>
           <p className="mt-2 max-w-md text-sm text-slate-500">
             Firestore Security Rules chỉ cho phép tài khoản có vai trò{" "}
-            <strong>ADMIN</strong> cập nhật mốc SLA và quản trị hệ thống. Bạn
-            có thể bấm <strong>Đổi vai trò</strong> ở cuối thanh menu bên trái
-            sang <strong>Ban Tổ Chức (Admin)</strong> để trải nghiệm ngay.
+            <strong>ADMIN</strong> cập nhật mốc SLA và quản trị hệ thống. Vui
+            lòng liên hệ Ban Tổ Chức (<strong>dungnt@yody.vn</strong>) để được
+            cấp quyền.
           </p>
         </div>
       </div>
@@ -264,23 +289,51 @@ export default function AdminSlaPage() {
                 Danh bạ tài khoản ({users.length})
               </h2>
             </div>
-            <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-              {users.map((u) => (
-                <div
-                  key={u.uid}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-xs"
-                >
-                  <div className="min-w-0 pr-2">
-                    <p className="truncate font-bold text-slate-800">
-                      {u.displayName}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-400">
-                      {u.employeeCode} · {u.department}
-                    </p>
+            <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
+              {users.map((u) => {
+                const isBootstrap = BOOTSTRAP_ADMIN_EMAILS.includes(
+                  u.email.toLowerCase()
+                );
+                return (
+                  <div
+                    key={u.uid}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-800">
+                        {u.displayName}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-400">
+                        {u.email}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-400">
+                        {u.employeeCode} · {u.department}
+                      </p>
+                    </div>
+                    <select
+                      value={u.role}
+                      disabled={isBootstrap || roleUpdatingUid === u.uid}
+                      title={
+                        isBootstrap
+                          ? "Quản trị viên chính, không thể hạ quyền"
+                          : "Phân quyền vai trò"
+                      }
+                      onChange={(e) =>
+                        handleRoleChange(
+                          u.uid,
+                          u.displayName,
+                          e.target.value as UserRole
+                        )
+                      }
+                      className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 focus:border-nevo-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                    >
+                      <option value="EMPLOYEE">Nhân viên</option>
+                      <option value="REVIEWER">Reviewer</option>
+                      <option value="ADMIN">Ban Tổ Chức</option>
+                    </select>
                   </div>
-                  <RoleBadge role={u.role} />
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

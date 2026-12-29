@@ -4,41 +4,45 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   Award,
   CheckCircle2,
   Flame,
   Loader2,
-  Lock,
-  Mail,
   ShieldCheck,
   Sparkles,
-  User,
-  Users,
+  UserCog,
 } from "lucide-react";
-import { BRAND, DEMO_PROFILES, NEVO_DEPARTMENTS } from "@/config/brand";
+import { ALLOWED_GOOGLE_DOMAIN, BRAND } from "@/config/brand";
 import { useAuth } from "@/contexts/AuthContext";
+
+function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 48 48" aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
-  const {
-    firebaseUser,
-    loading,
-    authError,
-    clearAuthError,
-    signInWithEmail,
-    signUpWithEmail,
-    signInDemoProfile,
-  } = useAuth();
-
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [employeeCode, setEmployeeCode] = useState("");
-  const [department, setDepartment] = useState<string>(NEVO_DEPARTMENTS[0]);
-  const [submitting, setSubmitting] = useState(false);
-  const [demoLoadingKey, setDemoLoadingKey] = useState<string | null>(null);
+  const { firebaseUser, loading, authError, clearAuthError, signInWithGoogle } =
+    useAuth();
+  const [signingIn, setSigningIn] = useState(false);
 
   useEffect(() => {
     if (!loading && firebaseUser) {
@@ -46,38 +50,16 @@ export default function LoginPage() {
     }
   }, [loading, firebaseUser, router]);
 
-  const handleFormSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
+  const handleGoogleSignIn = async () => {
+    clearAuthError();
+    setSigningIn(true);
     try {
-      if (mode === "login") {
-        await signInWithEmail(email, password);
-      } else {
-        await signUpWithEmail({
-          email,
-          password,
-          displayName,
-          employeeCode,
-          department,
-        });
-      }
+      await signInWithGoogle();
       router.replace("/dashboard");
     } catch {
-      // handled in context authError
+      // lỗi đã được hiển thị qua authError
     } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDemoLogin = async (key: "employee" | "reviewer" | "admin") => {
-    setDemoLoadingKey(key);
-    try {
-      await signInDemoProfile(key);
-      router.replace("/dashboard");
-    } catch {
-      // handled in context authError
-    } finally {
-      setDemoLoadingKey(null);
+      setSigningIn(false);
     }
   };
 
@@ -192,93 +174,17 @@ export default function LoginPage() {
 
           <div className="mb-6">
             <h2 className="font-display text-2xl font-black text-slate-900">
-              {mode === "login" ? "Đăng nhập hệ thống" : "Tạo tài khoản NEVO"}
+              Đăng nhập hệ thống
             </h2>
             <p className="mt-1.5 text-sm text-slate-500">
-              {mode === "login"
-                ? "Sử dụng tài khoản NEVO hoặc chọn nhanh vai trò trải nghiệm bên dưới."
-                : "Đăng ký tài khoản mới bằng Email để gửi và theo dõi sáng kiến."}
+              Sử dụng tài khoản Google công ty (@{ALLOWED_GOOGLE_DOMAIN}) để
+              truy cập cổng Sáng kiến NEVO.
             </p>
           </div>
 
-          {/* Quick Demo Role Accounts */}
-          <div className="mb-6 rounded-2xl border border-nevo-100 bg-nevo-50/50 p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-nevo-700">
-                <Users className="h-3.5 w-3.5" />
-                Trải nghiệm nhanh theo vai trò (Firebase Auth)
-              </span>
-            </div>
-            <div className="space-y-2">
-              {DEMO_PROFILES.map((dp) => (
-                <button
-                  key={dp.key}
-                  type="button"
-                  disabled={demoLoadingKey !== null || submitting}
-                  onClick={() => handleDemoLogin(dp.key)}
-                  className="group flex w-full items-center justify-between rounded-xl border border-white bg-white px-3.5 py-2.5 text-left shadow-sm transition-all hover:border-nevo-300 hover:shadow-md disabled:opacity-60"
-                >
-                  <div className="min-w-0 pr-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900">
-                        {dp.roleLabel}
-                      </span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500">
-                        {dp.employeeCode}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                      {dp.displayName} · {dp.description}
-                    </p>
-                  </div>
-                  {demoLoadingKey === dp.key ? (
-                    <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-nevo-600" />
-                  ) : (
-                    <ArrowRight className="h-4 w-4 flex-shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-nevo-600" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative my-6 flex items-center justify-center">
-            <div className="w-full border-t border-slate-200" />
-            <span className="bg-white px-3 text-xs font-medium text-slate-400">
-              hoặc dùng Email / Mật khẩu
-            </span>
-            <div className="w-full border-t border-slate-200" />
-          </div>
-
-          {/* Mode Tabs */}
-          <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                clearAuthError();
-              }}
-              className={`rounded-lg py-2 text-xs font-bold transition-all ${
-                mode === "login"
-                  ? "bg-white text-nevo-700 shadow-sm"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              Đăng nhập
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("register");
-                clearAuthError();
-              }}
-              className={`rounded-lg py-2 text-xs font-bold transition-all ${
-                mode === "register"
-                  ? "bg-white text-nevo-700 shadow-sm"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              Đăng ký mới
-            </button>
+          <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-nevo-100 bg-nevo-50/60 px-4 py-3 text-xs font-semibold text-nevo-700">
+            <ShieldCheck className="h-4 w-4 flex-shrink-0" />
+            Chỉ chấp nhận tài khoản Google đuôi @{ALLOWED_GOOGLE_DOMAIN}
           </div>
 
           {authError && (
@@ -287,107 +193,46 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleFormSubmit} className="space-y-4">
-            {mode === "register" && (
-              <>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="label">Họ và tên *</label>
-                    <div className="relative">
-                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                      <input
-                        type="text"
-                        required
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="Nguyễn Văn A"
-                        className="input pl-9"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="label">Mã nhân viên *</label>
-                    <input
-                      type="text"
-                      required
-                      value={employeeCode}
-                      onChange={(e) => setEmployeeCode(e.target.value)}
-                      placeholder="NV0123"
-                      className="input font-mono uppercase"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="label">Phòng ban *</label>
-                  <select
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    className="input"
-                  >
-                    {NEVO_DEPARTMENTS.map((dept) => (
-                      <option key={dept} value={dept}>
-                        {dept}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </>
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={signingIn || loading}
+            className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-bold text-slate-800 shadow-sm transition-all hover:border-nevo-300 hover:shadow-md hover:ring-4 hover:ring-nevo-500/10 disabled:pointer-events-none disabled:opacity-60"
+          >
+            {signingIn ? (
+              <Loader2 className="h-5 w-5 animate-spin text-nevo-600" />
+            ) : (
+              <GoogleIcon className="h-5 w-5" />
             )}
+            {signingIn
+              ? "Đang xác thực với Google..."
+              : `Đăng nhập với Google (@${ALLOWED_GOOGLE_DOMAIN})`}
+          </button>
 
-            <div>
-              <label className="label">Email NEVO *</label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="ten.nv@nevo.vn"
-                  className="input pl-9"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="label">Mật khẩu *</label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Tối thiểu 6 ký tự"
-                  className="input pl-9"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting || demoLoadingKey !== null}
-              className="btn-primary w-full py-3"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang xác thực...
-                </>
-              ) : mode === "login" ? (
-                <>
-                  Đăng nhập với NEVO
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              ) : (
-                <>
-                  Tạo tài khoản & Bắt đầu
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
+          <ul className="mt-6 space-y-3 text-xs leading-relaxed text-slate-500">
+            <li className="flex items-start gap-2.5">
+              <UserCog className="mt-0.5 h-4 w-4 flex-shrink-0 text-nevo-600" />
+              <span>
+                Hồ sơ được tạo tự động từ tài khoản Google lần đầu đăng nhập.
+                Anh/chị có thể cập nhật Mã nhân viên và Phòng ban trong mục Hồ
+                sơ.
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-nevo-600" />
+              <span>
+                Dữ liệu được bảo vệ bằng Firestore Security Rules: tài khoản
+                ngoài @{ALLOWED_GOOGLE_DOMAIN} không thể đọc hay ghi dữ liệu.
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Award className="mt-0.5 h-4 w-4 flex-shrink-0 text-nevo-600" />
+              <span>
+                Quyền Reviewer / Ban Tổ Chức do quản trị viên cấp trong mục Cấu
+                hình SLA &amp; Admin.
+              </span>
+            </li>
+          </ul>
 
           <p className="mt-8 text-center text-xs text-slate-400 lg:hidden">
             Website được phát triển bởi{" "}

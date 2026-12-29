@@ -9,19 +9,21 @@ import React, {
   useState,
 } from "react";
 import {
-  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  deleteUser,
   onAuthStateChanged,
-  signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
-  updateProfile,
   type User,
 } from "firebase/auth";
 import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { DEMO_PROFILES, NEVO_DEPARTMENTS } from "@/config/brand";
+import {
+  ALLOWED_GOOGLE_DOMAIN,
+  BOOTSTRAP_ADMIN_EMAILS,
+  NEVO_DEPARTMENTS,
+} from "@/config/brand";
 import type { UserProfile, UserRole } from "@/types/innovation";
-
-const DEMO_PASSWORD = "NevoPortal@2026";
 
 interface AuthContextValue {
   firebaseUser: User | null;
@@ -29,35 +31,36 @@ interface AuthContextValue {
   loading: boolean;
   authError: string | null;
   clearAuthError: () => void;
-  signInWithEmail: (email: string, password: string) => Promise<void>;
-  signUpWithEmail: (params: {
-    email: string;
-    password: string;
-    displayName: string;
-    employeeCode: string;
-    department: string;
-  }) => Promise<void>;
-  signInDemoProfile: (profileKey: "employee" | "reviewer" | "admin") => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function resolveBootstrapRole(email: string): UserRole {
+export function isAllowedCorporateEmail(
+  email: string | null | undefined
+): boolean {
+  if (!email) return false;
   const lower = email.trim().toLowerCase();
-  if (lower === "anh.lh@nevo.vn") return "ADMIN";
-  if (lower === "quan.tm@nevo.vn") return "REVIEWER";
-  return "EMPLOYEE";
+  const suffix = `@${ALLOWED_GOOGLE_DOMAIN}`;
+  return lower.endsWith(suffix) && lower.length > suffix.length;
 }
 
-async function ensureUserProfileDocument(
-  fbUser: User,
-  overrides?: {
-    displayName?: string;
-    employeeCode?: string;
-    department?: string;
-  }
-): Promise<UserProfile> {
+function isValidGoogleCorporateUser(user: User): boolean {
+  return (
+    isAllowedCorporateEmail(user.email) &&
+    user.emailVerified &&
+    user.providerData.some((p) => p.providerId === "google.com")
+  );
+}
+
+function resolveBootstrapRole(email: string): UserRole {
+  return BOOTSTRAP_ADMIN_EMAILS.includes(email.trim().toLowerCase())
+    ? "ADMIN"
+    : "EMPLOYEE";
+}
+
+async function ensureUserProfileDocument(fbUser: User): Promise<UserProfile> {
   const userRef = doc(db, "users", fbUser.uid);
   const snap = await getDoc(userRef);
 
@@ -65,28 +68,12 @@ async function ensureUserProfileDocument(
     return snap.data() as UserProfile;
   }
 
-  const email = fbUser.email || `${fbUser.uid.slice(0, 6)}@nevo.vn`;
-  const matchedDemo = DEMO_PROFILES.find(
-    (p) => p.email.toLowerCase() === email.toLowerCase()
-  );
-
-  const displayName =
-    overrides?.displayName?.trim() ||
-    matchedDemo?.displayName ||
-    fbUser.displayName ||
-    email.split("@")[0];
-
+  const email = (fbUser.email || "").trim().toLowerCase();
+  const localPart = email.split("@")[0] || "user";
+  const displayName = (fbUser.displayName?.trim() || localPart).slice(0, 120);
   const employeeCode =
-    overrides?.employeeCode?.trim().toUpperCase() ||
-    matchedDemo?.employeeCode ||
-    `NV${Math.floor(1000 + Math.random() * 9000)}`;
-
-  const department =
-    overrides?.department ||
-    matchedDemo?.department ||
-    NEVO_DEPARTMENTS[0];
-
-  const role: UserRole = matchedDemo?.role ?? resolveBootstrapRole(email);
+    localPart.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 20) ||
+    "YD0000";
   const now = new Date().toISOString();
 
   const newProfile: UserProfile = {
@@ -94,8 +81,8 @@ async function ensureUserProfileDocument(
     employeeCode,
     displayName,
     email,
-    department,
-    role,
+    department: NEVO_DEPARTMENTS[0],
+    role: resolveBootstrapRole(email),
     avatarInitial: displayName.trim().charAt(0).toUpperCase() || "N",
     createdAt: now,
     updatedAt: now,
@@ -103,6 +90,28 @@ async function ensureUserProfileDocument(
 
   await setDoc(userRef, newProfile);
   return newProfile;
+}
+
+function translateFirebaseAuthError(raw: string): string {
+  if (raw.includes("auth/popup-closed-by-user")) {
+    return "Cửa sổ đăng nhập Google đã bị đóng. Vui lòng thử lại.";
+  }
+  if (raw.includes("auth/cancelled-popup-request")) {
+    return "Yêu cầu đăng nhập trước đó đã bị hủy. Vui lòng bấm đăng nhập lại.";
+  }
+  if (raw.includes("auth/popup-blocked")) {
+    return "Trình duyệt đang chặn cửa sổ đăng nhập. Vui lòng cho phép popup cho trang này rồi thử lại.";
+  }
+  if (raw.includes("auth/unauthorized-domain")) {
+    return "Tên miền này chưa được cấp phép đăng nhập Firebase. Vui lòng liên hệ quản trị viên.";
+  }
+  if (raw.includes("auth/operation-not-allowed")) {
+    return "Đăng nhập Google chưa được bật trên hệ thống. Vui lòng liên hệ quản trị viên.";
+  }
+  if (raw.includes("auth/network-request-failed")) {
+    return "Lỗi kết nối mạng. Vui lòng kiểm tra Internet rồi thử lại.";
+  }
+  return "Có lỗi xác thực Google. Vui lòng thử lại sau giây lát.";
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -115,18 +124,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let unsubProfile: (() => void) | null = null;
 
     const unsubAuth = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      setProfile(null);
       if (unsubProfile) {
         unsubProfile();
         unsubProfile = null;
       }
+      setProfile(null);
 
       if (!user) {
+        setFirebaseUser(null);
         setLoading(false);
         return;
       }
 
+      // Phiên cũ (demo / không phải Google @yody.vn) → đăng xuất ngay, không đụng Firestore
+      if (!isValidGoogleCorporateUser(user)) {
+        setFirebaseUser(null);
+        setLoading(true);
+        try {
+          await signOut(auth);
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
+
+      setFirebaseUser(user);
       setLoading(true);
       try {
         await ensureUserProfileDocument(user);
@@ -157,111 +179,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
-  const signInWithEmail = useCallback(async (email: string, password: string) => {
+  const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({
+        hd: ALLOWED_GOOGLE_DOMAIN,
+        prompt: "select_account",
+      });
+      const cred = await signInWithPopup(auth, provider);
+
+      if (!isAllowedCorporateEmail(cred.user.email) || !cred.user.emailVerified) {
+        const rejectedEmail = cred.user.email || "không xác định";
+        try {
+          await deleteUser(cred.user);
+        } catch {
+          await signOut(auth);
+        }
+        setAuthError(
+          `Email "${rejectedEmail}" không thuộc hệ thống @${ALLOWED_GOOGLE_DOMAIN}. Vui lòng chọn tài khoản Google công ty (@${ALLOWED_GOOGLE_DOMAIN}).`
+        );
+        throw new Error("UNAUTHORIZED_EMAIL_DOMAIN");
+      }
+
       await ensureUserProfileDocument(cred.user);
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Đăng nhập thất bại. Vui lòng thử lại.";
-      setAuthError(translateFirebaseAuthError(msg));
+      if (err instanceof Error && err.message === "UNAUTHORIZED_EMAIL_DOMAIN") {
+        throw err;
+      }
+      const msg = err instanceof Error ? err.message : "";
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      setAuthError(translateFirebaseAuthError(`${code} ${msg}`));
       throw err;
     }
   }, []);
-
-  const signUpWithEmail = useCallback(
-    async (params: {
-      email: string;
-      password: string;
-      displayName: string;
-      employeeCode: string;
-      department: string;
-    }) => {
-      setAuthError(null);
-      try {
-        const cred = await createUserWithEmailAndPassword(
-          auth,
-          params.email.trim(),
-          params.password
-        );
-        await updateProfile(cred.user, {
-          displayName: params.displayName.trim(),
-        });
-        await ensureUserProfileDocument(cred.user, {
-          displayName: params.displayName,
-          employeeCode: params.employeeCode,
-          department: params.department,
-        });
-      } catch (err: unknown) {
-        const msg =
-          err instanceof Error ? err.message : "Đăng ký thất bại. Vui lòng thử lại.";
-        setAuthError(translateFirebaseAuthError(msg));
-        throw err;
-      }
-    },
-    []
-  );
-
-  const signInDemoProfile = useCallback(
-    async (profileKey: "employee" | "reviewer" | "admin") => {
-      setAuthError(null);
-      const demo = DEMO_PROFILES.find((p) => p.key === profileKey);
-      if (!demo) return;
-
-      try {
-        const cred = await signInWithEmailAndPassword(
-          auth,
-          demo.email,
-          DEMO_PASSWORD
-        );
-        await ensureUserProfileDocument(cred.user, {
-          displayName: demo.displayName,
-          employeeCode: demo.employeeCode,
-          department: demo.department,
-        });
-      } catch (err: unknown) {
-        const code =
-          typeof err === "object" && err !== null && "code" in err
-            ? String((err as { code?: unknown }).code)
-            : "";
-
-        if (
-          code === "auth/user-not-found" ||
-          code === "auth/invalid-credential" ||
-          code === "auth/invalid-login-credentials"
-        ) {
-          try {
-            const cred = await createUserWithEmailAndPassword(
-              auth,
-              demo.email,
-              DEMO_PASSWORD
-            );
-            await updateProfile(cred.user, { displayName: demo.displayName });
-            await ensureUserProfileDocument(cred.user, {
-              displayName: demo.displayName,
-              employeeCode: demo.employeeCode,
-              department: demo.department,
-            });
-            return;
-          } catch (createErr: unknown) {
-            const msg =
-              createErr instanceof Error
-                ? createErr.message
-                : "Không thể khởi tạo tài khoản demo.";
-            setAuthError(translateFirebaseAuthError(msg));
-            throw createErr;
-          }
-        }
-
-        const msg =
-          err instanceof Error ? err.message : "Đăng nhập demo thất bại.";
-        setAuthError(translateFirebaseAuthError(msg));
-        throw err;
-      }
-    },
-    []
-  );
 
   const logout = useCallback(async () => {
     await signOut(auth);
@@ -274,9 +228,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       authError,
       clearAuthError,
-      signInWithEmail,
-      signUpWithEmail,
-      signInDemoProfile,
+      signInWithGoogle,
       logout,
     }),
     [
@@ -285,9 +237,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       authError,
       clearAuthError,
-      signInWithEmail,
-      signUpWithEmail,
-      signInDemoProfile,
+      signInWithGoogle,
       logout,
     ]
   );
@@ -301,23 +251,4 @@ export function useAuth(): AuthContextValue {
     throw new Error("useAuth must be used inside AuthProvider");
   }
   return ctx;
-}
-
-function translateFirebaseAuthError(raw: string): string {
-  if (raw.includes("auth/invalid-credential") || raw.includes("auth/wrong-password")) {
-    return "Email hoặc mật khẩu chưa chính xác. Vui lòng kiểm tra lại.";
-  }
-  if (raw.includes("auth/user-not-found")) {
-    return "Không tìm thấy tài khoản với email này.";
-  }
-  if (raw.includes("auth/email-already-in-use")) {
-    return "Email này đã được đăng ký. Anh vui lòng chuyển sang tab Đăng nhập.";
-  }
-  if (raw.includes("auth/weak-password")) {
-    return "Mật khẩu cần có ít nhất 6 ký tự.";
-  }
-  if (raw.includes("auth/invalid-email")) {
-    return "Định dạng email không hợp lệ.";
-  }
-  return "Có lỗi xác thực Firebase. Vui lòng thử lại sau giây lát.";
 }

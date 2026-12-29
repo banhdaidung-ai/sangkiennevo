@@ -134,7 +134,7 @@ export default function DashboardPage() {
       );
     } catch {
       setSeedMessage(
-        "Cần quyền Ban Tổ Chức (Admin) để nạp bộ dữ liệu mẫu toàn công ty. Anh có thể bấm 'Đổi vai trò' ở góc trái dưới sang Ban Tổ Chức."
+        "Cần quyền Ban Tổ Chức (Admin) để nạp bộ dữ liệu mẫu toàn công ty. Vui lòng liên hệ quản trị viên để được cấp quyền."
       );
     }
   };

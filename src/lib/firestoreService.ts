@@ -34,6 +34,7 @@ import {
   type SlaSettings,
   type TestStatus,
   type UserProfile,
+  type UserRole,
 } from "@/types/innovation";
 
 const APPROVED_STATUSES: InnovationStatus[] = [
@@ -630,18 +631,18 @@ export async function seedDemoWorkspaceData(
     return existing.size;
   }
 
-  // Locate real UIDs for demo profiles if they already signed in
+  // Gán sáng kiến mẫu cho các tài khoản thật đã đăng nhập (theo vai trò)
   const usersSnap = await getDocs(collection(db, "users"));
   const usersList = usersSnap.docs.map((d) => d.data() as UserProfile);
 
   const employeeUser =
-    usersList.find((u) => u.email === "dung.nt@nevo.vn") ??
+    usersList.find((u) => u.role === "EMPLOYEE") ??
     (currentUser.role === "EMPLOYEE" ? currentUser : null);
   const reviewerUser =
-    usersList.find((u) => u.email === "quan.tm@nevo.vn") ??
+    usersList.find((u) => u.role === "REVIEWER") ??
     (currentUser.role === "REVIEWER" ? currentUser : null);
   const adminUser =
-    usersList.find((u) => u.email === "anh.lh@nevo.vn") ?? currentUser;
+    usersList.find((u) => u.role === "ADMIN") ?? currentUser;
 
   const dataset = buildSeedDataset({
     employeeUid: employeeUser?.uid ?? currentUser.uid,
@@ -853,4 +854,33 @@ export function normalizeAppLink(link: string): string {
     return innovationHref(match[1]);
   }
   return link;
+}
+
+export async function updateOwnProfile(
+  uid: string,
+  input: { displayName: string; employeeCode: string; department: string }
+): Promise<void> {
+  const displayName = input.displayName.trim().slice(0, 120);
+  const employeeCode = input.employeeCode.trim().toUpperCase().slice(0, 32);
+  const department = input.department.trim().slice(0, 120);
+  if (!displayName || !employeeCode || !department) {
+    throw new Error("Vui lòng nhập đầy đủ Họ tên, Mã nhân viên và Phòng ban.");
+  }
+  await updateDoc(doc(db, "users", uid), {
+    displayName,
+    employeeCode,
+    department,
+    avatarInitial: displayName.charAt(0).toUpperCase(),
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function updateUserRole(
+  targetUid: string,
+  role: UserRole
+): Promise<void> {
+  await updateDoc(doc(db, "users", targetUid), {
+    role,
+    updatedAt: new Date().toISOString(),
+  });
 }

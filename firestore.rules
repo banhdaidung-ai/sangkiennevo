@@ -17,11 +17,14 @@
 //      - avatarInitial: string (1..4 chars)
 //      - createdAt: string (ISO 8601 date string, 19..40 chars, immutable)
 //      - updatedAt: string (ISO 8601 date string, 19..40 chars)
-//    NOTE on PII / Directory Read:
-//      The internal portal currently reads the users collection from employee
-//      sessions (subscribeUsers & findDefaultReviewer). Before broader public
-//      rollout, split private fields (email) into an owner/admin-only document
-//      or restrict auth strictly to verified corporate accounts.
+//    NOTE on Authentication / PII / Directory Read:
+//      Access requires Google Sign-In (sign_in_provider == 'google.com') with a
+//      verified corporate email on the @yody.vn domain. The bootstrap admin is
+//      dungnt@yody.vn (its users/{uid} document can never be demoted).
+//      The portal reads the users collection from employee sessions
+//      (subscribeUsers & findDefaultReviewer); this is limited to verified
+//      @yody.vn accounts. Consider splitting private fields (email) into an
+//      owner/admin-only document if the directory is ever exposed more widely.
 //
 // 2. Collection: innovations
 //    Document ID: {innovationId} (auto-generated or seeded "sk-*")
@@ -139,12 +142,17 @@ service cloud.firestore {
     // Helper Functions — Authentication, Ownership & RBAC
     // ===============================================================
 
-    // Reject unauthenticated and anonymous sessions (portal requires account sign-in)
+    // Only Google Sign-In sessions with a verified @yody.vn email are allowed
     function isAuthenticated() {
       return request.auth != null &&
-        (!('firebase' in request.auth.token) ||
-         !('sign_in_provider' in request.auth.token.firebase) ||
-         request.auth.token.firebase.sign_in_provider != 'anonymous');
+        'firebase' in request.auth.token &&
+        'sign_in_provider' in request.auth.token.firebase &&
+        request.auth.token.firebase.sign_in_provider == 'google.com' &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower().matches('^[^@\\s]+@yody\\.vn$') &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
@@ -165,18 +173,12 @@ service cloud.firestore {
         request.resource.data.uid == resource.data.uid;
     }
 
-    // Bootstrap emails for initial demo/enterprise admin & reviewer accounts
+    // Bootstrap admin (verified Google @yody.vn account)
     // (Callers ensure request.auth != null via isAuthenticated())
     function isBootstrapAdmin() {
       return 'email' in request.auth.token &&
         request.auth.token.email is string &&
-        request.auth.token.email.lower() == 'anh.lh@nevo.vn';
-    }
-
-    function isBootstrapReviewer() {
-      return 'email' in request.auth.token &&
-        request.auth.token.email is string &&
-        request.auth.token.email.lower() == 'quan.tm@nevo.vn';
+        request.auth.token.email.lower() == 'dungnt@yody.vn';
     }
 
     function isAdmin() {
@@ -192,7 +194,6 @@ service cloud.firestore {
       return isAuthenticated() && (
         ('role' in request.auth.token && request.auth.token.role in ['ADMIN', 'REVIEWER']) ||
         isBootstrapAdmin() ||
-        isBootstrapReviewer() ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['ADMIN', 'REVIEWER'])
       );
@@ -514,12 +515,10 @@ service cloud.firestore {
           (
             isOwner(uid) &&
             uidUnchanged() &&
-            (!('email' in request.auth.token) ||
-             request.resource.data.email.lower() == request.auth.token.email.lower()) &&
+            request.resource.data.email.lower() == request.auth.token.email.lower() &&
             (
               request.resource.data.role == 'EMPLOYEE' ||
-              (request.resource.data.role == 'ADMIN' && isBootstrapAdmin()) ||
-              (request.resource.data.role == 'REVIEWER' && isBootstrapReviewer())
+              (request.resource.data.role == 'ADMIN' && isBootstrapAdmin())
             )
           ) ||
           isAdmin()
@@ -530,6 +529,7 @@ service cloud.firestore {
         request.resource.data.uid == uid &&
         uidNotModified() &&
         areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        (resource.data.email.lower() != 'dungnt@yody.vn' || request.resource.data.role == 'ADMIN') &&
         (
           (
             isOwner(uid) &&

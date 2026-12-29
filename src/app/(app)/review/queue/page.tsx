@@ -94,7 +94,7 @@ export default function ReviewQueuePage() {
             description={
               isElevated
                 ? "Tất cả phiếu chấm và kế hoạch triển khai đã được xử lý xong."
-                : "Tài khoản Nhân viên hiện không có phiếu chấm phân công. Bạn có thể bấm 'Đổi vai trò' ở góc trái dưới sang Quản lý / Reviewer hoặc Ban Tổ Chức để trải nghiệm luồng chấm điểm."
+                : "Tài khoản Nhân viên hiện không có phiếu chấm phân công. Quyền Reviewer / Ban Tổ Chức do quản trị viên cấp."
             }
           />
         </div>

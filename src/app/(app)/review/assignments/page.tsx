@@ -124,7 +124,7 @@ export default function ReviewAssignmentsPage() {
           <EmptyState
             icon={<ShieldCheck className="h-7 w-7" />}
             title="Không có assignment nào"
-            description="Thử thay đổi bộ lọc trạng thái/vòng chấm hoặc chuyển sang vai trò Reviewer để xem các phiếu chấm mẫu."
+            description="Thử thay đổi bộ lọc trạng thái hoặc vòng chấm."
           />
         </div>
       ) : (

@@ -7,8 +7,17 @@
   },
   "auth": {
     "providers": {
-      "anonymous": true,
-      "emailPassword": true
+      "anonymous": false,
+      "emailPassword": false,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "NEVO Sang Kien",
+        "supportEmail": "banhdaidung@gmail.com",
+        "authorizedRedirectUris": [
+          "https://sangkien-nevo.firebaseapp.com/__/auth/handler",
+          "https://sangkien-nevo.web.app/__/auth/handler",
+          "http://localhost:3000"
+        ]
+      }
     }
   },
   "hosting": {
