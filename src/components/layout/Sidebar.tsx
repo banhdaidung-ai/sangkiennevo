@@ -322,7 +322,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             </p>
             <div className="mt-0.5 flex items-center gap-1.5">
               <span className="font-mono text-[11px] font-medium text-slate-400">
-                {profile?.employeeCode || "NV0000"}
+                {profile?.employeeCode || "Chưa khai báo"}
               </span>
               {profile && <RoleBadge role={profile.role} />}
             </div>

@@ -948,7 +948,8 @@ export async function updateOwnProfile(
     displayName,
     employeeCode,
     department,
-    avatarInitial: displayName.charAt(0).toUpperCase(),
+    avatarInitial: displayName.charAt(0).toUpperCase() || "N",
+    profileCompleted: true,
     updatedAt: new Date().toISOString(),
   });
 }
@@ -1014,6 +1015,7 @@ export async function adminCreateUserProfile(input: {
     department,
     role,
     avatarInitial: displayName.charAt(0).toUpperCase() || "N",
+    profileCompleted: true,
     createdAt: now,
     updatedAt: now,
   };
@@ -1045,6 +1047,7 @@ export async function adminUpdateUserProfile(
     department,
     role: input.role,
     avatarInitial: displayName.charAt(0).toUpperCase() || "N",
+    profileCompleted: true,
     updatedAt: new Date().toISOString(),
   });
 }

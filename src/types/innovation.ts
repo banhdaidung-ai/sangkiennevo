@@ -40,6 +40,7 @@ export interface UserProfile {
   department: string;
   role: UserRole;
   avatarInitial: string;
+  profileCompleted?: boolean;
   createdAt: string;
   updatedAt: string;
 }

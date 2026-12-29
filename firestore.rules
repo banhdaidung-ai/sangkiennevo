@@ -6,15 +6,16 @@
 // data structures (Standard Edition, "(default)" database):
 //
 // 1. Collection: users
-//    Document ID: {uid} (Firebase Auth UID, or seeded "seed-emp-*" by ADMIN)
-//    Fields (exact 9 required):
+//    Document ID: {uid} (Firebase Auth UID, or seeded "seed-emp-*" / "staff-*" by ADMIN)
+//    Fields (exact 10 required):
 //      - uid: string (1..128 chars, immutable, must equal doc ID)
-//      - employeeCode: string (1..32 chars)
+//      - employeeCode: string (0..32 chars when profileCompleted == false; 1..32 chars when profileCompleted == true)
 //      - displayName: string (1..120 chars)
 //      - email: string (valid email, 3..254 chars, immutable for non-admin)
-//      - department: string (1..120 chars)
+//      - department: string (0..120 chars when profileCompleted == false; 1..120 chars when profileCompleted == true)
 //      - role: string ('EMPLOYEE' | 'REVIEWER' | 'ADMIN', immutable for non-admin)
 //      - avatarInitial: string (1..4 chars)
+//      - profileCompleted: bool (one-way false -> true latch for non-admin self-updates)
 //      - createdAt: string (ISO 8601 date string, 19..40 chars, immutable)
 //      - updatedAt: string (ISO 8601 date string, 19..40 chars)
 //    NOTE on Authentication / PII / Directory Read:
@@ -274,7 +275,7 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidUser(data) {
-      return data.size() == 9 &&
+      return data.size() == 10 &&
         data.keys().hasOnly([
           'uid',
           'employeeCode',
@@ -283,14 +284,18 @@ service cloud.firestore {
           'department',
           'role',
           'avatarInitial',
+          'profileCompleted',
           'createdAt',
           'updatedAt'
         ]) &&
         data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
-        data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 32 &&
+        data.profileCompleted is bool &&
+        data.employeeCode is string && data.employeeCode.size() <= 32 &&
+        (data.profileCompleted == false || data.employeeCode.size() >= 1) &&
         data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
         isValidEmail(data.email) &&
-        data.department is string && data.department.size() >= 1 && data.department.size() <= 120 &&
+        data.department is string && data.department.size() <= 120 &&
+        (data.profileCompleted == false || data.department.size() >= 1) &&
         data.role in ['EMPLOYEE', 'REVIEWER', 'ADMIN'] &&
         data.avatarInitial is string && data.avatarInitial.size() >= 1 && data.avatarInitial.size() <= 4 &&
         isValidDateString(data.createdAt) &&
@@ -576,11 +581,15 @@ service cloud.firestore {
             isOwner(uid) &&
             isDocOwner() &&
             request.resource.data.role == resource.data.role &&
+            (!('profileCompleted' in resource.data) ||
+             resource.data.profileCompleted == false ||
+             request.resource.data.profileCompleted == true) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'displayName',
               'department',
               'employeeCode',
               'avatarInitial',
+              'profileCompleted',
               'updatedAt'
             ])
           ) ||

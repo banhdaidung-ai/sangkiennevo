@@ -11,7 +11,6 @@ import {
   Lock,
   Save,
   Settings,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -34,8 +33,6 @@ export default function AdminSlaPage() {
     rewards,
     users,
     departments,
-    seeding,
-    triggerSeedDemoData,
   } = usePortalData();
 
   const [round1Days, setRound1Days] = useState(slaSettings.round1Days);
@@ -254,36 +251,6 @@ export default function AdminSlaPage() {
                 </p>
               </div>
             </div>
-
-            {innovations.length === 0 && (
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={async () => {
-                  setStatusMsg(null);
-                  try {
-                    const n = await triggerSeedDemoData();
-                    setStatusMsg(
-                      `Đã khởi tạo thành công ${n} sáng kiến mẫu NEVO lên Firestore!`
-                    );
-                  } catch (err: unknown) {
-                    setStatusMsg(
-                      err instanceof Error
-                        ? err.message
-                        : "Không thể khởi tạo dữ liệu mẫu NEVO."
-                    );
-                  }
-                }}
-                className="btn-primary mt-4 w-full"
-              >
-                {seeding ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Sparkles className="h-4 w-4" />
-                )}
-                Nạp bộ dữ liệu mẫu NEVO
-              </button>
-            )}
           </div>
 
           <div className="card p-5">

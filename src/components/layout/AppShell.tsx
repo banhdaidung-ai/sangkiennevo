@@ -4,13 +4,14 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { isUserProfileComplete, useAuth } from "@/contexts/AuthContext";
 import { PortalDataProvider } from "@/contexts/PortalDataContext";
+import { OnboardingProfileModal } from "@/components/layout/OnboardingProfileModal";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopHeader } from "@/components/layout/TopHeader";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { firebaseUser, loading } = useAuth();
+  const { firebaseUser, profile, loading } = useAuth();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -20,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [loading, firebaseUser, router]);
 
-  if (loading || !firebaseUser) {
+  if (loading || !firebaseUser || !profile) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC]">
         <Image
@@ -39,9 +40,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const requiresOnboarding = !isUserProfileComplete(profile);
+
   return (
     <PortalDataProvider>
-      <div className="flex min-h-screen bg-[#F8FAFC]">
+      {requiresOnboarding && <OnboardingProfileModal profile={profile} />}
+
+      <div
+        aria-hidden={requiresOnboarding}
+        className={`flex min-h-screen bg-[#F8FAFC] ${
+          requiresOnboarding
+            ? "pointer-events-none select-none blur-[2px]"
+            : ""
+        }`}
+      >
         <Sidebar
           mobileOpen={mobileOpen}
           onCloseMobile={() => setMobileOpen(false)}

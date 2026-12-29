@@ -473,6 +473,11 @@ export default function AdminAccountsPage() {
                                   Danh bạ
                                 </span>
                               )}
+                              {u.profileCompleted === false && (
+                                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                                  Chờ khai báo
+                                </span>
+                              )}
                             </div>
                             <p className="truncate text-xs text-slate-400">
                               {u.email}
@@ -482,11 +487,11 @@ export default function AdminAccountsPage() {
                       </td>
 
                       <td className="px-3 py-3.5 font-mono text-xs font-bold text-slate-700">
-                        {u.employeeCode}
+                        {u.employeeCode || "—"}
                       </td>
 
                       <td className="px-4 py-3.5 text-xs text-slate-600">
-                        {u.department}
+                        {u.department || "Chưa chọn phòng ban"}
                       </td>
 
                       <td className="px-3 py-3.5 text-center font-bold tabular-nums text-slate-800">

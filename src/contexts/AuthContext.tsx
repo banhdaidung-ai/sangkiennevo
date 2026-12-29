@@ -30,7 +30,6 @@ import { auth, db } from "@/lib/firebase";
 import {
   ALLOWED_GOOGLE_DOMAIN,
   BOOTSTRAP_ADMIN_EMAILS,
-  NEVO_DEPARTMENTS,
 } from "@/config/brand";
 import type { UserProfile, UserRole } from "@/types/innovation";
 
@@ -53,6 +52,18 @@ export function isAllowedCorporateEmail(
   const lower = email.trim().toLowerCase();
   const suffix = `@${ALLOWED_GOOGLE_DOMAIN}`;
   return lower.endsWith(suffix) && lower.length > suffix.length;
+}
+
+export function isUserProfileComplete(
+  profile: UserProfile | null | undefined
+): boolean {
+  if (!profile) return false;
+  return (
+    profile.profileCompleted === true &&
+    Boolean(profile.displayName?.trim()) &&
+    Boolean(profile.employeeCode?.trim()) &&
+    Boolean(profile.department?.trim())
+  );
 }
 
 function isValidGoogleCorporateUser(user: User): boolean {
@@ -80,12 +91,10 @@ async function ensureUserProfileDocument(fbUser: User): Promise<UserProfile> {
   const email = (fbUser.email || "").trim().toLowerCase();
   const localPart = email.split("@")[0] || "user";
   let displayName = (fbUser.displayName?.trim() || localPart).slice(0, 120);
-  let employeeCode =
-    localPart.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 20) ||
-    "YD0000";
-  let department: string = NEVO_DEPARTMENTS[0];
+  let employeeCode = "";
+  let department = "";
 
-  // Nếu Admin đã tạo sẵn hồ sơ nhân sự theo email, kế thừa Họ tên / Mã NV / Phòng ban
+  // Nếu Admin đã tạo sẵn hồ sơ nhân sự theo email, gợi ý sẵn Họ tên / Mã NV / Phòng ban trong popup lần đầu
   try {
     const preSnap = await getDocs(
       query(collection(db, "users"), where("email", "==", email))
@@ -103,7 +112,7 @@ async function ensureUserProfileDocument(fbUser: User): Promise<UserProfile> {
       }
     }
   } catch {
-    // Bỏ qua nếu chưa truy vấn được danh bạ, vẫn tạo hồ sơ mặc định an toàn
+    // Bỏ qua nếu chưa truy vấn được danh bạ, vẫn tạo hồ sơ chờ cập nhật an toàn
   }
 
   const now = new Date().toISOString();
@@ -116,6 +125,7 @@ async function ensureUserProfileDocument(fbUser: User): Promise<UserProfile> {
     department,
     role: resolveBootstrapRole(email),
     avatarInitial: displayName.trim().charAt(0).toUpperCase() || "N",
+    profileCompleted: false,
     createdAt: now,
     updatedAt: now,
   };

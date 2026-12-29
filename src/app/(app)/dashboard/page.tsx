@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   CirclePlus,
   Clock,
-  Database,
   Library,
   Lightbulb,
   Loader2,
@@ -66,11 +65,8 @@ export default function DashboardPage() {
     leaderboardAll,
     slaAlerts,
     dataLoading,
-    seeding,
     firestoreError,
-    triggerSeedDemoData,
   } = usePortalData();
-  const [seedMessage, setSeedMessage] = useState<string | null>(null);
 
   const firstName = useMemo(() => {
     const parts = (profile?.displayName || "bạn").trim().split(/\s+/);
@@ -125,20 +121,6 @@ export default function DashboardPage() {
     [myInnovations]
   );
 
-  const handleSeed = async () => {
-    setSeedMessage(null);
-    try {
-      const count = await triggerSeedDemoData();
-      setSeedMessage(
-        `Đã đồng bộ thành công ${count} sáng kiến mẫu NEVO lên Cloud Firestore!`
-      );
-    } catch {
-      setSeedMessage(
-        "Cần quyền Ban Tổ Chức (Admin) để nạp bộ dữ liệu mẫu toàn công ty. Vui lòng liên hệ quản trị viên để được cấp quyền."
-      );
-    }
-  };
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
       {/* Executive NEVO Red Hero Welcome Banner */}
@@ -187,51 +169,6 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
-
-      {/* First-time Firestore Empty Banner for Seeding */}
-      {!dataLoading && innovations.length === 0 && (
-        <div className="mb-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-nevo-200 bg-nevo-50/70 p-5 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-nevo-600 text-white shadow-sm">
-              <Database className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-display text-sm font-bold text-slate-900">
-                Cloud Firestore chưa có dữ liệu mẫu NEVO
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-600">
-                Khởi tạo ngay bộ 10 sáng kiến thực tế (đủ cấp độ L1–L3, AI, Kho lưu
-                trữ chung, Bảng xếp hạng, SLA & Thưởng) để trải nghiệm đầy đủ các
-                tính năng.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={seeding}
-            onClick={handleSeed}
-            className="btn-primary whitespace-nowrap"
-          >
-            {seeding ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Đang nạp dữ liệu...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                Nạp dữ liệu mẫu NEVO
-              </>
-            )}
-          </button>
-        </div>
-      )}
-
-      {seedMessage && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-          {seedMessage}
-        </div>
-      )}
 
       {firestoreError && (
         <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
