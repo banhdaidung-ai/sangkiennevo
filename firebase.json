@@ -13,6 +13,8 @@
         "oAuthBrandDisplayName": "NEVO Sang Kien",
         "supportEmail": "banhdaidung@gmail.com",
         "authorizedRedirectUris": [
+          "https://sangkiennevo.yody.ai/__/auth/handler",
+          "https://sangkiennevo.yody.ai",
           "https://sangkien-nevo.firebaseapp.com/__/auth/handler",
           "https://sangkien-nevo.web.app/__/auth/handler",
           "http://localhost:3000"

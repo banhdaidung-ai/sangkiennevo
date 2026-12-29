@@ -43,7 +43,7 @@ Chỉ đăng nhập bằng **Google, tài khoản đuôi `@yody.vn`** (Firebase 
 
 ## Chạy online (Firebase Hosting)
 
-Web đã deploy tại https://sangkien-nevo.web.app (static export). Deploy lại:
+Web đã deploy tại https://sangkiennevo.yody.ai (và https://sangkien-nevo.web.app — static export). Deploy lại:
 
 ```bash
 npm run build && npx -y firebase-tools@latest deploy --only hosting
