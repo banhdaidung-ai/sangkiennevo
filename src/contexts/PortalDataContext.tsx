@@ -8,6 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { NEVO_DEPARTMENTS } from "@/config/brand";
 import { useAuth } from "@/contexts/AuthContext";
 import { DEFAULT_SLA_SETTINGS } from "@/lib/seedData";
 import {
@@ -15,6 +16,7 @@ import {
   computeSlaAlerts,
   seedDemoWorkspaceData,
   subscribeClaimPlans,
+  subscribeDepartments,
   subscribeInnovations,
   subscribeNotifications,
   subscribeReviewAssignments,
@@ -25,6 +27,7 @@ import {
 import type {
   AppNotification,
   ClaimPlan,
+  DepartmentRecord,
   Innovation,
   LeaderboardEntry,
   ReviewAssignment,
@@ -42,6 +45,9 @@ interface PortalDataContextValue {
   notifications: AppNotification[];
   slaSettings: SlaSettings;
   users: UserProfile[];
+  departments: DepartmentRecord[];
+  departmentOptions: string[];
+  allDepartmentNames: string[];
   leaderboardAll: LeaderboardEntry[];
   slaAlerts: SlaAlertItem[];
   unreadNotificationsCount: number;
@@ -69,6 +75,7 @@ export function PortalDataProvider({
   const [slaSettings, setSlaSettings] =
     useState<SlaSettings>(DEFAULT_SLA_SETTINGS);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [departments, setDepartments] = useState<DepartmentRecord[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [firestoreError, setFirestoreError] = useState<string | null>(null);
@@ -81,6 +88,7 @@ export function PortalDataProvider({
       setRewards([]);
       setNotifications([]);
       setUsers([]);
+      setDepartments([]);
       setDataLoading(false);
       return;
     }
@@ -134,6 +142,9 @@ export function PortalDataProvider({
       subscribeUsers((list) => {
         if (mounted) setUsers(list);
       }, handleError),
+      subscribeDepartments((list) => {
+        if (mounted) setDepartments(list);
+      }, handleError),
     ];
 
     return () => {
@@ -157,6 +168,28 @@ export function PortalDataProvider({
       setSeeding(false);
     }
   }, [profile]);
+
+  const departmentOptions = useMemo<string[]>(() => {
+    if (departments.length === 0) {
+      return [...NEVO_DEPARTMENTS];
+    }
+    const active = departments.filter((d) => d.isActive).map((d) => d.name);
+    return active.length > 0 ? active : departments.map((d) => d.name);
+  }, [departments]);
+
+  const allDepartmentNames = useMemo<string[]>(() => {
+    const set = new Set<string>(departmentOptions);
+    departments.forEach((d) => {
+      if (d.name) set.add(d.name);
+    });
+    users.forEach((u) => {
+      if (u.department) set.add(u.department);
+    });
+    innovations.forEach((i) => {
+      if (i.department) set.add(i.department);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "vi"));
+  }, [departmentOptions, departments, users, innovations]);
 
   const leaderboardAll = useMemo(
     () => computeLeaderboard(innovations),
@@ -195,6 +228,9 @@ export function PortalDataProvider({
       notifications,
       slaSettings,
       users,
+      departments,
+      departmentOptions,
+      allDepartmentNames,
       leaderboardAll,
       slaAlerts,
       unreadNotificationsCount,
@@ -213,6 +249,9 @@ export function PortalDataProvider({
       notifications,
       slaSettings,
       users,
+      departments,
+      departmentOptions,
+      allDepartmentNames,
       leaderboardAll,
       slaAlerts,
       unreadNotificationsCount,

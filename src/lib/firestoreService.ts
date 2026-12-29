@@ -15,11 +15,18 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { buildSeedDataset, DEFAULT_SLA_SETTINGS, SEED_STAFF } from "@/lib/seedData";
+import { ALLOWED_GOOGLE_DOMAIN, BOOTSTRAP_ADMIN_EMAILS } from "@/config/brand";
+import {
+  buildSeedDataset,
+  DEFAULT_SLA_SETTINGS,
+  SEED_DEPARTMENTS,
+  SEED_STAFF,
+} from "@/lib/seedData";
 import {
   LEVEL_META,
   type AppNotification,
   type ClaimPlan,
+  type DepartmentRecord,
   type ImpactArea,
   type Innovation,
   type InnovationLevel,
@@ -211,6 +218,28 @@ export function subscribeUsers(
   );
 }
 
+export function subscribeDepartments(
+  callback: (items: DepartmentRecord[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    collection(db, "departments"),
+    (snapshot) => {
+      const list: DepartmentRecord[] = snapshot.docs
+        .map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<DepartmentRecord, "id">),
+        }))
+        .sort((a, b) => {
+          if (a.order !== b.order) return a.order - b.order;
+          return a.name.localeCompare(b.name, "vi");
+        });
+      callback(list);
+    },
+    (err) => onError?.(err)
+  );
+}
+
 export interface CreateInnovationInput {
   title: string;
   level: InnovationLevel;
@@ -225,7 +254,34 @@ export interface CreateInnovationInput {
   submitImmediately: boolean;
 }
 
-async function findDefaultReviewer(): Promise<{ uid: string; name: string }> {
+async function findDefaultReviewer(
+  departmentName?: string
+): Promise<{ uid: string; name: string }> {
+  if (departmentName) {
+    try {
+      const deptSnap = await getDocs(
+        query(collection(db, "departments"), where("name", "==", departmentName))
+      );
+      if (!deptSnap.empty) {
+        const dept = deptSnap.docs[0].data() as Omit<DepartmentRecord, "id">;
+        const managerEmail = (dept.managerEmail || "").trim().toLowerCase();
+        if (dept.isActive && managerEmail) {
+          const mgrSnap = await getDocs(
+            query(collection(db, "users"), where("email", "==", managerEmail))
+          );
+          const matchedMgr = mgrSnap.docs
+            .map((d) => d.data() as UserProfile)
+            .find((u) => u.role === "REVIEWER" || u.role === "ADMIN");
+          if (matchedMgr) {
+            return { uid: matchedMgr.uid, name: matchedMgr.displayName };
+          }
+        }
+      }
+    } catch {
+      // Fallback sang Reviewer mặc định nếu không tìm thấy theo phòng ban
+    }
+  }
+
   const snap = await getDocs(
     query(collection(db, "users"), where("role", "==", "REVIEWER"))
   );
@@ -233,7 +289,16 @@ async function findDefaultReviewer(): Promise<{ uid: string; name: string }> {
     const reviewer = snap.docs[0].data() as UserProfile;
     return { uid: reviewer.uid, name: reviewer.displayName };
   }
-  return { uid: "pending-reviewer", name: "Trần Minh Quân" };
+
+  const adminSnap = await getDocs(
+    query(collection(db, "users"), where("role", "==", "ADMIN"))
+  );
+  if (!adminSnap.empty) {
+    const admin = adminSnap.docs[0].data() as UserProfile;
+    return { uid: admin.uid, name: admin.displayName };
+  }
+
+  return { uid: "pending-reviewer", name: "Ban Tổ Chức NEVO" };
 }
 
 export async function createInnovation(
@@ -243,7 +308,9 @@ export async function createInnovation(
   const now = new Date().toISOString();
   const code = generateInnovationCode();
   const status: InnovationStatus = input.submitImmediately ? "ROUND_1" : "DRAFT";
-  const reviewer = input.submitImmediately ? await findDefaultReviewer() : null;
+  const reviewer = input.submitImmediately
+    ? await findDefaultReviewer(author.department)
+    : null;
 
   const payload: Omit<Innovation, "id"> = {
     code,
@@ -329,7 +396,7 @@ export async function submitDraftInnovation(
   author: UserProfile
 ): Promise<void> {
   const now = new Date().toISOString();
-  const reviewer = await findDefaultReviewer();
+  const reviewer = await findDefaultReviewer(innovation.department);
 
   await updateDoc(doc(db, "innovations", innovation.id), {
     status: "ROUND_1",
@@ -665,6 +732,17 @@ export async function seedDemoWorkspaceData(
     });
   }
 
+  const existingDepts = await getDocs(collection(db, "departments"));
+  if (existingDepts.empty) {
+    for (const { id, ...deptData } of SEED_DEPARTMENTS) {
+      batch.set(doc(db, "departments", id), {
+        ...deptData,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+  }
+
   for (const { id, ...data } of dataset.innovations) {
     batch.set(doc(db, "innovations", id), data);
   }
@@ -883,4 +961,213 @@ export async function updateUserRole(
     role,
     updatedAt: new Date().toISOString(),
   });
+}
+
+const SIMPLE_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+export async function adminCreateUserProfile(input: {
+  displayName: string;
+  email: string;
+  employeeCode: string;
+  department: string;
+  role: UserRole;
+}): Promise<string> {
+  const displayName = input.displayName.trim().slice(0, 120);
+  const email = input.email.trim().toLowerCase();
+  const employeeCode = input.employeeCode.trim().toUpperCase().slice(0, 32);
+  const department = input.department.trim().slice(0, 120);
+
+  if (!displayName || !email || !employeeCode || !department) {
+    throw new Error(
+      "Vui lòng nhập đầy đủ Họ tên, Email, Mã nhân viên và Phòng ban."
+    );
+  }
+  if (
+    !SIMPLE_EMAIL_REGEX.test(email) ||
+    !email.endsWith(`@${ALLOWED_GOOGLE_DOMAIN}`)
+  ) {
+    throw new Error(
+      `Email nhân sự cần đúng định dạng công ty (@${ALLOWED_GOOGLE_DOMAIN}).`
+    );
+  }
+
+  const dupSnap = await getDocs(
+    query(collection(db, "users"), where("email", "==", email))
+  );
+  if (!dupSnap.empty) {
+    throw new Error(`Email "${email}" đã tồn tại trong danh bạ tài khoản.`);
+  }
+
+  const docId = `staff-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 6)}`;
+  const now = new Date().toISOString();
+  const role: UserRole = BOOTSTRAP_ADMIN_EMAILS.includes(email)
+    ? "ADMIN"
+    : input.role;
+
+  const payload: UserProfile = {
+    uid: docId,
+    employeeCode,
+    displayName,
+    email,
+    department,
+    role,
+    avatarInitial: displayName.charAt(0).toUpperCase() || "N",
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await setDoc(doc(db, "users", docId), payload);
+  return docId;
+}
+
+export async function adminUpdateUserProfile(
+  targetUid: string,
+  input: {
+    displayName: string;
+    employeeCode: string;
+    department: string;
+    role: UserRole;
+  }
+): Promise<void> {
+  const displayName = input.displayName.trim().slice(0, 120);
+  const employeeCode = input.employeeCode.trim().toUpperCase().slice(0, 32);
+  const department = input.department.trim().slice(0, 120);
+
+  if (!displayName || !employeeCode || !department) {
+    throw new Error("Vui lòng nhập đầy đủ Họ tên, Mã nhân viên và Phòng ban.");
+  }
+
+  await updateDoc(doc(db, "users", targetUid), {
+    displayName,
+    employeeCode,
+    department,
+    role: input.role,
+    avatarInitial: displayName.charAt(0).toUpperCase() || "N",
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function adminDeleteUserProfile(
+  targetUid: string,
+  targetEmail: string
+): Promise<void> {
+  if (BOOTSTRAP_ADMIN_EMAILS.includes(targetEmail.trim().toLowerCase())) {
+    throw new Error("Không thể xóa tài khoản Quản trị viên gốc của hệ thống.");
+  }
+  await deleteDoc(doc(db, "users", targetUid));
+}
+
+export async function seedDefaultDepartments(): Promise<number> {
+  const existing = await getDocs(collection(db, "departments"));
+  if (!existing.empty) {
+    return existing.size;
+  }
+  const batch = writeBatch(db);
+  const now = new Date().toISOString();
+  for (const { id, ...data } of SEED_DEPARTMENTS) {
+    batch.set(doc(db, "departments", id), {
+      ...data,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  await batch.commit();
+  return SEED_DEPARTMENTS.length;
+}
+
+export type DepartmentFormInput = Omit<
+  DepartmentRecord,
+  "id" | "createdAt" | "updatedAt"
+>;
+
+function sanitizeDepartmentInput(
+  input: DepartmentFormInput
+): DepartmentFormInput {
+  const code = input.code
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "-")
+    .slice(0, 32);
+  const name = input.name.trim().slice(0, 120);
+  const description = input.description.trim().slice(0, 500);
+  const managerName = input.managerName.trim().slice(0, 120);
+  const managerEmail = input.managerEmail.trim().toLowerCase().slice(0, 254);
+  const order = Math.max(0, Math.min(10000, Math.round(Number(input.order) || 0)));
+
+  if (!code || !name) {
+    throw new Error("Vui lòng nhập Mã phòng ban và Tên phòng ban.");
+  }
+  if (managerEmail && !SIMPLE_EMAIL_REGEX.test(managerEmail)) {
+    throw new Error("Email Trưởng bộ phận / Reviewer không đúng định dạng.");
+  }
+
+  return {
+    code,
+    name,
+    description,
+    managerName,
+    managerEmail,
+    isActive: Boolean(input.isActive),
+    order,
+  };
+}
+
+export async function createDepartment(
+  input: DepartmentFormInput
+): Promise<string> {
+  const clean = sanitizeDepartmentInput(input);
+  const now = new Date().toISOString();
+  const ref = await addDoc(collection(db, "departments"), {
+    ...clean,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return ref.id;
+}
+
+export async function updateDepartment(
+  id: string,
+  input: DepartmentFormInput,
+  options?: { previousName?: string; syncUsers?: boolean }
+): Promise<number> {
+  const clean = sanitizeDepartmentInput(input);
+  const now = new Date().toISOString();
+
+  await updateDoc(doc(db, "departments", id), {
+    ...clean,
+    updatedAt: now,
+  });
+
+  let syncedUsers = 0;
+  if (
+    options?.syncUsers &&
+    options.previousName &&
+    options.previousName.trim() !== clean.name
+  ) {
+    const usersSnap = await getDocs(
+      query(
+        collection(db, "users"),
+        where("department", "==", options.previousName.trim())
+      )
+    );
+    if (!usersSnap.empty) {
+      const batch = writeBatch(db);
+      usersSnap.docs.forEach((uDoc) => {
+        batch.update(uDoc.ref, {
+          department: clean.name,
+          updatedAt: now,
+        });
+      });
+      await batch.commit();
+      syncedUsers = usersSnap.size;
+    }
+  }
+
+  return syncedUsers;
+}
+
+export async function deleteDepartment(id: string): Promise<void> {
+  await deleteDoc(doc(db, "departments", id));
 }

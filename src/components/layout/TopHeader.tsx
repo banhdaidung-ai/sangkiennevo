@@ -14,9 +14,12 @@ const PAGE_BREADCRUMBS: Array<{ prefix: string; group: string; label: string }> 
   { prefix: "/leaderboard", group: "Của tôi", label: "Bảng xếp hạng" },
   { prefix: "/rewards", group: "Của tôi", label: "Phần thưởng của tôi" },
   { prefix: "/notifications", group: "Của tôi", label: "Thông báo" },
+  { prefix: "/account", group: "Của tôi", label: "Tài khoản của tôi" },
   { prefix: "/review/queue", group: "Xét duyệt", label: "Việc cần làm" },
   { prefix: "/review/assignments", group: "Xét duyệt", label: "Phiếu chấm của tôi" },
   { prefix: "/alerts", group: "Xét duyệt", label: "Cảnh báo tiến độ SLA" },
+  { prefix: "/admin/accounts", group: "Quản trị", label: "Quản lý tài khoản" },
+  { prefix: "/admin/departments", group: "Quản trị", label: "Quản lý phòng ban" },
   { prefix: "/admin/sla", group: "Quản trị", label: "Cấu hình SLA & Dữ liệu" },
 ];
 

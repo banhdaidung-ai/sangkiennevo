@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { Loader2, X } from "lucide-react";
-import { NEVO_DEPARTMENTS } from "@/config/brand";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Loader2, X } from "lucide-react";
+import { usePortalData } from "@/contexts/PortalDataContext";
 import { updateOwnProfile } from "@/lib/firestoreService";
 import type { UserProfile } from "@/types/innovation";
 
@@ -12,17 +13,19 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ profile, onClose }: ProfileModalProps) {
+  const { departmentOptions: contextDepartments } = usePortalData();
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [employeeCode, setEmployeeCode] = useState(profile.employeeCode);
   const [department, setDepartment] = useState(profile.department);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const departmentOptions: string[] = NEVO_DEPARTMENTS.includes(
-    department as (typeof NEVO_DEPARTMENTS)[number]
-  )
-    ? [...NEVO_DEPARTMENTS]
-    : [department, ...NEVO_DEPARTMENTS];
+  const departmentOptions = useMemo<string[]>(() => {
+    if (department && !contextDepartments.includes(department)) {
+      return [department, ...contextDepartments];
+    }
+    return contextDepartments;
+  }, [department, contextDepartments]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,25 +119,36 @@ export function ProfileModal({ profile, onClose }: ProfileModalProps) {
             </select>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
+          <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+            <Link
+              href="/account"
               onClick={onClose}
-              disabled={saving}
-              className="btn-secondary"
+              className="inline-flex items-center gap-1 text-xs font-bold text-nevo-600 hover:text-nevo-700"
             >
-              Hủy
-            </button>
-            <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang lưu...
-                </>
-              ) : (
-                "Lưu hồ sơ"
-              )}
-            </button>
+              Trang tài khoản đầy đủ
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="btn-secondary"
+              >
+                Hủy
+              </button>
+              <button type="submit" disabled={saving} className="btn-primary">
+                {saving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Đang lưu...
+                  </>
+                ) : (
+                  "Lưu hồ sơ"
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </div>

@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
+  Building2,
   CheckCircle2,
   Database,
   Loader2,
@@ -30,6 +33,7 @@ export default function AdminSlaPage() {
     assignments,
     rewards,
     users,
+    departments,
     seeding,
     triggerSeedDemoData,
   } = usePortalData();
@@ -282,12 +286,42 @@ export default function AdminSlaPage() {
             )}
           </div>
 
+          <div className="card p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-nevo-600" />
+                <h2 className="font-display text-sm font-bold text-slate-900">
+                  Danh mục phòng ban ({departments.length})
+                </h2>
+              </div>
+              <Link
+                href="/admin/departments"
+                className="inline-flex items-center gap-1 text-xs font-bold text-nevo-600 hover:text-nevo-700"
+              >
+                Quản lý
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Thêm/sửa phòng ban, gán Trưởng bộ phận và cấu hình Reviewer Vòng 1.
+            </p>
+          </div>
+
           <div className="card p-6">
-            <div className="mb-3 flex items-center gap-2">
-              <Users className="h-4 w-4 text-nevo-600" />
-              <h2 className="font-display text-base font-bold text-slate-900">
-                Danh bạ tài khoản ({users.length})
-              </h2>
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-nevo-600" />
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  Danh bạ tài khoản ({users.length})
+                </h2>
+              </div>
+              <Link
+                href="/admin/accounts"
+                className="inline-flex items-center gap-1 text-xs font-bold text-nevo-600 hover:text-nevo-700"
+              >
+                Mở đầy đủ
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
             <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
               {users.map((u) => {

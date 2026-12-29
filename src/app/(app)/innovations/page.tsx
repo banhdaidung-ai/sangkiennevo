@@ -42,7 +42,7 @@ const STATUS_PILLS: Array<{ key: "ALL" | InnovationStatus; label: string }> = [
 
 export default function InnovationsPage() {
   const { profile } = useAuth();
-  const { innovations, dataLoading } = usePortalData();
+  const { innovations, allDepartmentNames, dataLoading } = usePortalData();
 
   const [selectedStatus, setSelectedStatus] = useState<"ALL" | InnovationStatus>(
     "ALL"
@@ -50,6 +50,7 @@ export default function InnovationsPage() {
   const [selectedLevel, setSelectedLevel] = useState<"ALL" | InnovationLevel>(
     "ALL"
   );
+  const [selectedDepartment, setSelectedDepartment] = useState<string>("ALL");
   const [aiOnly, setAiOnly] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [submittingId, setSubmittingId] = useState<string | null>(null);
@@ -76,6 +77,12 @@ export default function InnovationsPage() {
       if (selectedLevel !== "ALL" && item.level !== selectedLevel) {
         return false;
       }
+      if (
+        selectedDepartment !== "ALL" &&
+        item.department !== selectedDepartment
+      ) {
+        return false;
+      }
       if (aiOnly && !item.usesAi) {
         return false;
       }
@@ -90,7 +97,14 @@ export default function InnovationsPage() {
       }
       return true;
     });
-  }, [scopedInnovations, selectedStatus, selectedLevel, aiOnly, searchTerm]);
+  }, [
+    scopedInnovations,
+    selectedStatus,
+    selectedLevel,
+    selectedDepartment,
+    aiOnly,
+    searchTerm,
+  ]);
 
   const statusCounts = useMemo(() => {
     const map: Record<string, number> = { ALL: scopedInnovations.length };
@@ -150,6 +164,19 @@ export default function InnovationsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-nevo-500 focus:outline-none"
+            >
+              <option value="ALL">Tất cả phòng ban</option>
+              {allDepartmentNames.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+
             {(["ALL", "L1", "L2", "L3"] as const).map((lvl) => (
               <button
                 key={lvl}

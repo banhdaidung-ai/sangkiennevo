@@ -16,7 +16,16 @@ import {
   signOut,
   type User,
 } from "firebase/auth";
-import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  setDoc,
+  where,
+} from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import {
   ALLOWED_GOOGLE_DOMAIN,
@@ -70,10 +79,33 @@ async function ensureUserProfileDocument(fbUser: User): Promise<UserProfile> {
 
   const email = (fbUser.email || "").trim().toLowerCase();
   const localPart = email.split("@")[0] || "user";
-  const displayName = (fbUser.displayName?.trim() || localPart).slice(0, 120);
-  const employeeCode =
+  let displayName = (fbUser.displayName?.trim() || localPart).slice(0, 120);
+  let employeeCode =
     localPart.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 20) ||
     "YD0000";
+  let department: string = NEVO_DEPARTMENTS[0];
+
+  // Nếu Admin đã tạo sẵn hồ sơ nhân sự theo email, kế thừa Họ tên / Mã NV / Phòng ban
+  try {
+    const preSnap = await getDocs(
+      query(collection(db, "users"), where("email", "==", email))
+    );
+    if (!preSnap.empty) {
+      const preData = preSnap.docs[0].data() as Partial<UserProfile>;
+      if (preData.displayName?.trim()) {
+        displayName = preData.displayName.trim().slice(0, 120);
+      }
+      if (preData.employeeCode?.trim()) {
+        employeeCode = preData.employeeCode.trim().toUpperCase().slice(0, 32);
+      }
+      if (preData.department?.trim()) {
+        department = preData.department.trim().slice(0, 120);
+      }
+    }
+  } catch {
+    // Bỏ qua nếu chưa truy vấn được danh bạ, vẫn tạo hồ sơ mặc định an toàn
+  }
+
   const now = new Date().toISOString();
 
   const newProfile: UserProfile = {
@@ -81,7 +113,7 @@ async function ensureUserProfileDocument(fbUser: User): Promise<UserProfile> {
     employeeCode,
     displayName,
     email,
-    department: NEVO_DEPARTMENTS[0],
+    department,
     role: resolveBootstrapRole(email),
     avatarInitial: displayName.trim().charAt(0).toUpperCase() || "N",
     createdAt: now,

@@ -152,6 +152,19 @@ export interface SlaSettings {
   updatedByName: string;
 }
 
+export interface DepartmentRecord {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  managerName: string;
+  managerEmail: string;
+  isActive: boolean;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface LeaderboardEntry {
   key: string;
   name: string;

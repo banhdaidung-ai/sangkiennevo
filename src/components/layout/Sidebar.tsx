@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
+  Building2,
   CirclePlus,
   ClipboardList,
   Gift,
@@ -14,6 +15,7 @@ import {
   Lightbulb,
   LogOut,
   UserCog,
+  Users,
   Settings,
   ShieldCheck,
   TriangleAlert,
@@ -85,6 +87,12 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       href: "/notifications",
       icon: Bell,
       badge: unreadNotificationsCount,
+    },
+    {
+      label: "Tài khoản của tôi",
+      href: "/account",
+      icon: UserCog,
+      badge: 0,
     },
   ];
 
@@ -238,22 +246,65 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               </Link>
             );
           })}
-
-          {profile?.role === "ADMIN" && (
-            <Link
-              href="/admin/sla"
-              onClick={onCloseMobile}
-              className={`sidebar-link ${isActive("/admin/sla") ? "active" : ""}`}
-            >
-              <Settings
-                className={`h-[18px] w-[18px] flex-shrink-0 ${
-                  isActive("/admin/sla") ? "text-nevo-600" : "text-slate-400"
-                }`}
-              />
-              <span className="flex-1 truncate">Cấu hình SLA & Admin</span>
-            </Link>
-          )}
         </div>
+
+        {profile?.role === "ADMIN" && (
+          <>
+            <p className="px-3 pb-2 pt-5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Quản trị
+            </p>
+            <div className="space-y-0.5">
+              <Link
+                href="/admin/accounts"
+                onClick={onCloseMobile}
+                className={`sidebar-link ${
+                  isActive("/admin/accounts") ? "active" : ""
+                }`}
+              >
+                <Users
+                  className={`h-[18px] w-[18px] flex-shrink-0 ${
+                    isActive("/admin/accounts")
+                      ? "text-nevo-600"
+                      : "text-slate-400"
+                  }`}
+                />
+                <span className="flex-1 truncate">Quản lý tài khoản</span>
+              </Link>
+
+              <Link
+                href="/admin/departments"
+                onClick={onCloseMobile}
+                className={`sidebar-link ${
+                  isActive("/admin/departments") ? "active" : ""
+                }`}
+              >
+                <Building2
+                  className={`h-[18px] w-[18px] flex-shrink-0 ${
+                    isActive("/admin/departments")
+                      ? "text-nevo-600"
+                      : "text-slate-400"
+                  }`}
+                />
+                <span className="flex-1 truncate">Quản lý phòng ban</span>
+              </Link>
+
+              <Link
+                href="/admin/sla"
+                onClick={onCloseMobile}
+                className={`sidebar-link ${
+                  isActive("/admin/sla") ? "active" : ""
+                }`}
+              >
+                <Settings
+                  className={`h-[18px] w-[18px] flex-shrink-0 ${
+                    isActive("/admin/sla") ? "text-nevo-600" : "text-slate-400"
+                  }`}
+                />
+                <span className="flex-1 truncate">Cấu hình SLA & Dữ liệu</span>
+              </Link>
+            </div>
+          </>
+        )}
       </nav>
 
       {/* Bottom User Card + Quick Role Switcher */}

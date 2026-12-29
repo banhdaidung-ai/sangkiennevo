@@ -6,7 +6,7 @@ Cổng quản lý & xét duyệt sáng kiến nội bộ NEVO: gửi ý tưởng
 
 - Next.js 15 (App Router) + TypeScript
 - Tailwind CSS (giao diện Đỏ – Trắng NEVO)
-- Firebase Authentication (Email/Mật khẩu) + Cloud Firestore (project `sangkien-nevo`)
+- Firebase Authentication (Google `@yody.vn`) + Cloud Firestore (project `sangkien-nevo`)
 - Firestore Security Rules phân quyền theo vai trò (`firestore.rules`)
 
 ## Cài đặt & chạy
@@ -37,8 +37,9 @@ Mở http://localhost:3000.
 Chỉ đăng nhập bằng **Google, tài khoản đuôi `@yody.vn`** (Firebase Authentication + Firestore Security Rules chặn mọi email khác).
 
 - Quản trị viên mặc định (Ban Tổ Chức / ADMIN): `dungnt@yody.vn`.
-- Người dùng mới đăng nhập lần đầu sẽ được tạo hồ sơ vai trò Nhân viên, tự cập nhật Mã nhân viên / Phòng ban ở nút **Hồ sơ** trên thanh menu.
-- Admin cấp quyền Reviewer / Ban Tổ Chức tại **Cấu hình SLA & Admin → Danh bạ tài khoản**.
+- Người dùng mới đăng nhập lần đầu sẽ được tạo hồ sơ vai trò Nhân viên, tự cập nhật Mã nhân viên / Phòng ban tại trang **Tài khoản của tôi** (`/account`) hoặc nút **Hồ sơ** trên thanh menu.
+- Admin quản lý toàn bộ nhân sự và phân quyền Reviewer / Ban Tổ Chức tại **Quản lý tài khoản** (`/admin/accounts`).
+- Admin quản lý danh mục phòng ban động, gán Trưởng bộ phận / Reviewer Vòng 1 tại **Quản lý phòng ban** (`/admin/departments`).
 - Lần đầu mở với Firestore trống: đăng nhập Admin → Dashboard → **Nạp dữ liệu mẫu NEVO**.
 
 ## Chạy online (Firebase Hosting)

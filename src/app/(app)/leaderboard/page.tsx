@@ -12,23 +12,16 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { NEVO_DEPARTMENTS } from "@/config/brand";
 import { usePortalData } from "@/contexts/PortalDataContext";
 import { computeLeaderboard } from "@/lib/firestoreService";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 export default function LeaderboardPage() {
-  const { innovations, dataLoading } = usePortalData();
+  const { innovations, allDepartmentNames, dataLoading } = usePortalData();
   const [scope, setScope] = useState<"company" | "department">("company");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("");
 
-  const availableDepartments = useMemo(() => {
-    const set = new Set<string>(NEVO_DEPARTMENTS);
-    innovations.forEach((i) => {
-      if (i.department) set.add(i.department);
-    });
-    return Array.from(set).sort();
-  }, [innovations]);
+  const availableDepartments = allDepartmentNames;
 
   const entries = useMemo(() => {
     if (scope === "department" && selectedDepartment) {

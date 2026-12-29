@@ -20,7 +20,7 @@
 //    NOTE on Authentication / PII / Directory Read:
 //      Access requires Google Sign-In (sign_in_provider == 'google.com') with a
 //      verified corporate email on the @yody.vn domain. The bootstrap admin is
-//      dungnt@yody.vn (its users/{uid} document can never be demoted).
+//      dungnt@yody.vn (its users/{uid} document can never be demoted or deleted).
 //      The portal reads the users collection from employee sessions
 //      (subscribeUsers & findDefaultReviewer); this is limited to verified
 //      @yody.vn accounts. Consider splitting private fields (email) into an
@@ -130,6 +130,22 @@
 //      - progressReportDays: int (1..365)
 //      - updatedAt: string (ISO 8601 date string, 19..40 chars)
 //      - updatedByName: string (1..120 chars)
+//
+// 8. Collection: departments
+//    Document ID: {departmentId} (auto-generated or seeded "dept-*", ADMIN-managed)
+//    Fields (exact 9 required):
+//      - code: string (1..32 chars)
+//      - name: string (1..120 chars)
+//      - description: string (0..500 chars)
+//      - managerName: string (0..120 chars)
+//      - managerEmail: string ('' or valid email, 0..254 chars)
+//      - isActive: bool
+//      - order: int (0..10000)
+//      - createdAt: string (ISO 8601 date string, 19..40 chars, immutable)
+//      - updatedAt: string (ISO 8601 date string, 19..40 chars)
+//    Access:
+//      Readable by verified @yody.vn Google accounts; create/update/delete restricted
+//      strictly to ADMIN.
 //
 // ===============================================================
 
@@ -500,6 +516,31 @@ service cloud.firestore {
         data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 120;
     }
 
+    function isValidDepartment(data) {
+      return data.size() == 9 &&
+        data.keys().hasOnly([
+          'code',
+          'name',
+          'description',
+          'managerName',
+          'managerEmail',
+          'isActive',
+          'order',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 32 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.managerName is string && data.managerName.size() <= 120 &&
+        data.managerEmail is string && data.managerEmail.size() <= 254 &&
+        (data.managerEmail == '' || isValidEmail(data.managerEmail)) &&
+        data.isActive is bool &&
+        data.order is int && data.order >= 0 && data.order <= 10000 &&
+        isValidDateString(data.createdAt) &&
+        isValidDateString(data.updatedAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -546,7 +587,7 @@ service cloud.firestore {
           isAdmin()
         );
 
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && resource.data.email.lower() != 'dungnt@yody.vn';
     }
 
     // 2. Innovations
@@ -733,6 +774,20 @@ service cloud.firestore {
         isValidSlaSettings(request.resource.data);
 
       allow delete: if false;
+    }
+
+    // 8. Organization Departments Catalog
+    match /departments/{departmentId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAdmin() &&
+        isValidDepartment(request.resource.data);
+
+      allow update: if isAdmin() &&
+        isValidDepartment(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+
+      allow delete: if isAdmin();
     }
 
     // ===============================================================
